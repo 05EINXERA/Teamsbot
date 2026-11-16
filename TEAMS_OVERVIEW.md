@@ -211,8 +211,10 @@ Click on **承認** → Teams POSTs an `Action.Execute` to `/api/teams/activitie
 | Variable | Purpose |
 |---|---|
 | `CLIENT_ID`, `CLIENT_SECRET`, `TENANT_ID` | Entra app registration, read directly by the Teams SDK. **Not currently in the local `.env` template** — add them for Teams to work. Never prefix `NEXT_PUBLIC_`. |
-| `NEXT_PUBLIC_BASE_URL` | Public base URL. |
-| `NEXT_PUBLIC_SUPABASE_URL`, `…_ANON_KEY`, `…_SERVICE_ROLE_KEY` | Supabase. |
+| `NEXT_PUBLIC_BASE_URL` | Public base URL used by Slack OAuth and Teams messaging. |
+| `NEXT_PUBLIC_PUBLIC_SITE_URL` | Site URL used for Supabase auth redirects (for local development, `http://localhost:3000`). |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase project URL and publishable/anon key. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service-role key. Server-only; never prefix it with `NEXT_PUBLIC_`. |
 | `SUPER_ADMIN_EMAILS` | Comma-separated super admins. |
 | `CRON_SECRET` | Bearer token for cron routes. |
 | `SMTP_*`, `EMAIL_FROM` | Monthly report email. |
@@ -236,10 +238,8 @@ Each customer's Teams admin must then approve/sideload the app. Check
 
 ## 7. Known gaps and things to watch
 
-- **`NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY`** is used in the env template; any
-  `NEXT_PUBLIC_` variable is bundled into browser code. The service-role key should
-  be server-only (`SUPABASE_SERVICE_ROLE_KEY`). Verify what
-  [lib/supabase-admin.ts](lib/supabase-admin.ts) reads and rotate if it was ever exposed.
+- The service-role key is server-only and must not use a `NEXT_PUBLIC_` prefix.
+  If it was previously exposed in a browser bundle, rotate it in Supabase.
 - **Slack interactivity still has no signature verification** (forgeable approvals);
   only the Teams path is authenticated.
 - **Per-department / per-checklist Teams overrides** are read by the routing code
