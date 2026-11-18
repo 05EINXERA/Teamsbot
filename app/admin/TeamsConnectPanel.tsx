@@ -10,7 +10,16 @@ type Installation = {
 
 type Role = "approval" | "security" | "reminder";
 
+type Setup = {
+  credentials_configured: boolean;
+  base_url_public: boolean;
+  messaging_endpoint: string | null;
+};
+
+type TestResult = { role: string; label: string; status: "sent" | "skipped" | "failed"; error?: string };
+
 type TeamsSettings = {
+  setup: Setup;
   messaging_provider: "slack" | "teams";
   tenant_connected: boolean;
   approval_conversation_id: string | null;
@@ -32,6 +41,8 @@ export function TeamsConnectPanel() {
   const [code, setCode]         = useState<{ code: string; expires_at: string } | null>(null);
   const [saving, setSaving]     = useState(false);
   const [message, setMessage]   = useState<{ ok: boolean; text: string } | null>(null);
+  const [testing, setTesting]   = useState(false);
+  const [testResults, setTestResults] = useState<TestResult[] | null>(null);
 
   const load = () =>
     fetch("/api/teams/settings")
@@ -55,6 +66,20 @@ export function TeamsConnectPanel() {
     const data = await res.json();
     if (!res.ok) return setMessage({ ok: false, text: data.error || "コードの発行に失敗しました。" });
     setCode(data);
+  };
+
+  const sendTest = async () => {
+    setTesting(true); setTestResults(null); setMessage(null);
+    try {
+      const res = await fetch("/api/teams/test", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "テスト送信に失敗しました");
+      setTestResults(data.results);
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : "テスト送信に失敗しました" });
+    } finally {
+      setTesting(false);
+    }
   };
 
   const save = async () => {
@@ -86,8 +111,74 @@ export function TeamsConnectPanel() {
   const hasInstallations = settings.installations.length > 0;
   const channelName = (i: Installation) => i.display_name || i.conversation_type || i.conversation_id.slice(0, 24);
 
+  const steps: { ok: boolean; label: string; hint: string }[] = [
+    {
+      ok: settings.setup.credentials_configured,
+      label: "Bot の認証情報",
+      hint: "CLIENT_ID / CLIENT_SECRET / TENANT_ID を .env.local に設定し、再起動してください。",
+    },
+    {
+      ok: settings.setup.base_url_public,
+      label: "公開HTTPS URL",
+      hint: "NEXT_PUBLIC_BASE_URL に https:// の公開URL（トンネル等）を設定してください。localhost は使えません。",
+    },
+    {
+      ok: settings.tenant_connected,
+      label: "Microsoft 365 テナントの連携",
+      hint: "下の手順1の連携コードを Teams で送信すると連携されます。",
+    },
+    {
+      ok: hasInstallations,
+      label: "チャンネルの連携",
+      hint: "Teams アプリをチャンネルにインストールし、連携コードを送信してください。",
+    },
+    {
+      ok: !!settings.approval_conversation_id,
+      label: "承認チャンネルの設定",
+      hint: "手順2で承認チャンネルを選択して保存してください。",
+    },
+    {
+      ok: settings.messaging_provider === "teams",
+      label: "通知の送信先が Teams",
+      hint: "手順3で Microsoft Teams を選択して保存してください。",
+    },
+  ];
+  const doneCount = steps.filter(s => s.ok).length;
+  const firstTodo = steps.findIndex(s => !s.ok);
+
   return (
     <div>
+      <div className="mb-6 rounded-xl border-[1.5px] border-[#ede9fe] bg-[#faf9ff] p-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="text-sm font-semibold text-[#1a1035]">セットアップ状況</div>
+          <div className={`text-xs font-bold ${doneCount === steps.length ? "text-[#059669]" : "text-[#7a6aaa]"}`}>
+            {doneCount} / {steps.length} 完了
+          </div>
+        </div>
+        <ul className="space-y-2">
+          {steps.map((st, i) => (
+            <li key={st.label} className="flex items-start gap-2.5">
+              <span
+                className={`mt-0.5 w-4 h-4 shrink-0 rounded-full flex items-center justify-center text-[10px] font-bold text-white ${st.ok ? "bg-[#059669]" : i === firstTodo ? "bg-[#f59e0b]" : "bg-[#d1d5db]"}`}
+                aria-hidden="true"
+              >
+                {st.ok ? "✓" : ""}
+              </span>
+              <div>
+                <div className={`text-xs font-semibold ${st.ok ? "text-[#1a1035]" : "text-[#6a5d8e]"}`}>{st.label}</div>
+                {!st.ok && <div className="text-xs text-[#9688c0]">{st.hint}</div>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {settings.setup.messaging_endpoint && (
+          <div className="mt-3 pt-3 border-t border-[#ede9fe]">
+            <div className="text-xs text-[#9688c0] mb-1">Bot のメッセージングエンドポイント（Azure Bot に設定）</div>
+            <div className="font-mono text-xs text-[#4f35be] break-all select-all">{settings.setup.messaging_endpoint}</div>
+          </div>
+        )}
+      </div>
+
       <div className="flex items-center gap-2.5 mb-5 pb-5 border-b border-[#ede9fe]">
         <div className={`w-2 h-2 rounded-full shrink-0 ${hasInstallations ? "bg-[#059669]" : "bg-[#d1d5db]"}`} />
         <div className="text-xs text-[#9688c0]">
@@ -157,6 +248,33 @@ export function TeamsConnectPanel() {
             {p === "slack" ? "Slack" : "Microsoft Teams"}
           </button>
         ))}
+      </div>
+
+      <div className="mb-5 rounded-xl border-[1.5px] border-[#ede9fe] bg-[#faf9ff] p-4">
+        <div className="text-sm font-semibold text-[#1a1035] mb-1">4. テスト送信</div>
+        <div className="text-xs text-[#9688c0] mb-3">
+          設定済みのチャンネルにテストメッセージを送信します（承認ボタンなし）。先に保存してください。
+        </div>
+        <button
+          className={`text-xs font-semibold text-[#4f35be] bg-white border-[1.5px] border-[#c4b5fd] rounded-lg py-2 px-4 cursor-pointer font-[inherit] ${testing ? "opacity-60" : ""}`}
+          onClick={sendTest}
+          disabled={testing}
+        >
+          {testing ? "送信中…" : "テストメッセージを送信"}
+        </button>
+        {testResults && (
+          <ul className="mt-3 space-y-1.5">
+            {testResults.map(r => (
+              <li
+                key={r.role}
+                className={`text-xs font-semibold ${r.status === "sent" ? "text-[#059669]" : r.status === "failed" ? "text-[#dc2626]" : "text-[#9688c0]"}`}
+              >
+                {r.status === "sent" ? "✓" : r.status === "failed" ? "✗" : "–"} {r.label}：
+                {r.status === "sent" ? "送信しました" : r.status === "skipped" ? "未設定のためスキップ" : `失敗（${r.error ?? "不明なエラー"}）`}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {message && (

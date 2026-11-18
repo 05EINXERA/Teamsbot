@@ -188,6 +188,7 @@ export default function AdminLoginPage() {
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="you@example.com"
                 aria-label="E-mail address"
+                suppressHydrationWarning
                 style={{
                   width: "100%",
                   border: "1.5px solid #ddd5f4",

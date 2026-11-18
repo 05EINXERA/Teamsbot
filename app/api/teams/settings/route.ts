@@ -29,7 +29,20 @@ export async function GET(req: NextRequest) {
       .order("installed_at", { ascending: false }),
   ]);
 
+  // Booleans only: the credential values themselves never leave the server.
+  const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL ?? "").trim().replace(/\/+$/, "");
+  const setup = {
+    credentials_configured: !!(
+      process.env.CLIENT_ID &&
+      process.env.CLIENT_SECRET &&
+      process.env.TENANT_ID
+    ),
+    base_url_public: /^https:\/\//i.test(baseUrl) && !/localhost|127\.0\.0\.1/i.test(baseUrl),
+    messaging_endpoint: baseUrl ? `${baseUrl}/api/teams/activities` : null,
+  };
+
   return NextResponse.json({
+    setup,
     messaging_provider: workspace?.messaging_provider ?? "slack",
     tenant_connected: !!workspace?.teams_tenant_id,
     approval_conversation_id: config?.approval_conversation_id ?? null,
