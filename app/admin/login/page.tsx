@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
@@ -9,142 +9,265 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    if (p.get("error") === "session_failed") setError("ログインに失敗しました。もう一度お試しください。");
-    if (p.get("error") === "no_token") setError("リンクが無効または期限切れです。新しいリンクをリクエストしてください。");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "session_failed") {
+      setError("Login failed. Please try again.");
+    }
+    if (params.get("error") === "no_token") {
+      setError("This link is invalid or expired. Please request a new one.");
+    }
   }, []);
 
-  const handleSubmit = async () => {
-    if (!email) return;
-    setLoading(true); setError("");
+  const handleSubmit = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!email.trim()) return;
+
+    setLoading(true);
+    setError("");
+
     try {
-      const res = await fetch("/api/auth/magic-link", {
+      const response = await fetch("/api/auth/magic-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: email.trim() }),
       });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error || "リンクの送信に失敗しました");
+
+      const contentType = response.headers.get("content-type") || "";
+      let result: { error?: string } | null = null;
+
+      if (contentType.includes("application/json")) {
+        result = (await response.json()) as { error?: string };
+      } else {
+        const text = await response.text();
+        if (text) {
+          throw new Error("Unable to send the magic link right now. Please try again.");
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(result?.error || "Unable to send the magic link.");
+      }
+
       setSent(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Unable to send the magic link.";
+      setError(message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "linear-gradient(180deg, #f5f0fe 0%, #ede8fc 100%)",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontFamily: "'Inter', system-ui, sans-serif",
-      padding: 24,
-    }}>
-      <div style={{ width: "100%", maxWidth: 380 }}>
-
-        {/* Logo mark */}
-        <div style={{ marginBottom: 44, display: "flex", alignItems: "center", gap: 9 }}>
-          <div style={{
-            width: 11, height: 11, borderRadius: "50%",
-            background: "linear-gradient(135deg, #6d28d9 0%, #a78bfa 100%)",
-          }} />
-          <span style={{ fontSize: 17, fontWeight: 800, color: "#4f35be", letterSpacing: "-0.02em" }}>
-オフィス管理者</span>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "#f4f0fa",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily: "Inter, system-ui, sans-serif",
+        padding: 24,
+      }}
+    >
+      <div style={{ width: "100%", maxWidth: 420 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 9,
+            marginBottom: 42,
+          }}
+        >
+          <div
+            style={{
+              width: 11,
+              height: 11,
+              borderRadius: "50%",
+              background: "linear-gradient(135deg, #5d39d7 0%, #9f8af9 100%)",
+              boxShadow: "0 0 0 2px rgba(93, 57, 215, 0.12)",
+            }}
+          />
+          <span
+            style={{
+              fontSize: 19,
+              fontWeight: 800,
+              color: "#4f35be",
+              letterSpacing: "-0.03em",
+            }}
+          >
+            Office Manager
+          </span>
         </div>
 
         {sent ? (
-          <div>
-            <div style={{
-              width: 52, height: 52, border: "1.5px solid #dfd5fb", borderRadius: 12,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 22, marginBottom: 28, background: "#f5f0fe",
-            }}>
+          <div style={{ textAlign: "left" }}>
+            <div
+              style={{
+                width: 52,
+                height: 52,
+                border: "1.5px solid #ddd5f4",
+                borderRadius: 12,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 22,
+                marginBottom: 24,
+                background: "#f7f3ff",
+                color: "#4f35be",
+              }}
+            >
               ✉
             </div>
-            <div style={{ fontSize: 26, fontWeight: 700, color: "#1a1035", letterSpacing: "-0.02em", marginBottom: 10 }}>
-              メールをご確認ください
+            <div
+              style={{
+                fontSize: 28,
+                fontWeight: 700,
+                color: "#1a1035",
+                letterSpacing: "-0.03em",
+                marginBottom: 10,
+              }}
+            >
+              Check your email
             </div>
-            <p style={{ fontSize: 15, color: "#7a6aaa", lineHeight: 1.7, marginBottom: 28 }}>
-              <strong style={{ color: "#4f35be", fontWeight: 600 }}>{email}</strong> にログインリンクを送信しました。<br />
-              リンクをクリックして管理ダッシュボードにアクセスしてください。
+            <p style={{ fontSize: 15, color: "#6d5d97", lineHeight: 1.7, marginBottom: 28 }}>
+              We sent a login link to <strong style={{ color: "#4f35be", fontWeight: 700 }}>{email}</strong>.
+              <br />
+              Click the link to access the admin dashboard.
             </p>
             <button
+              type="button"
               onClick={() => setSent(false)}
-              style={{ fontSize: 15, color: "#7a6aaa", background: "none", border: "none", padding: 0, cursor: "pointer" }}
+              style={{
+                fontSize: 15,
+                color: "#6d5d97",
+                background: "none",
+                border: "none",
+                padding: 0,
+                cursor: "pointer",
+                fontFamily: "inherit",
+              }}
             >
-              ← 別のメールアドレスを使用する
+              ← Use a different email address
             </button>
           </div>
         ) : (
-          <div>
-            <div style={{ fontSize: 34, fontWeight: 700, color: "#1a1035", letterSpacing: "-0.03em", marginBottom: 8 }}>
-              ログイン
+          <form onSubmit={handleSubmit}>
+            <div
+              style={{
+                fontSize: 52,
+                fontWeight: 700,
+                color: "#1f1c2d",
+                letterSpacing: "-0.06em",
+                lineHeight: 1.08,
+                marginBottom: 10,
+              }}
+            >
+              Log in
             </div>
-            <p style={{ fontSize: 15, color: "#7a6aaa", marginBottom: 36, lineHeight: 1.6 }}>
-              管理者メールアドレスを入力すると、マジックリンクが送信されます。
+
+            <p style={{ fontSize: 15, color: "#6d5d97", marginBottom: 30, lineHeight: 1.6, textAlign: "center" }}>
+              Enter your admin email address and a magic link will be sent to you.
             </p>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: 14, fontWeight: 600, color: "#6a5d8e", marginBottom: 8 }}>
-                メールアドレス
+            <div style={{ marginBottom: 14 }}>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: 14,
+                  fontWeight: 600,
+                  color: "#5b4d7b",
+                  marginBottom: 8,
+                }}
+              >
+                E-mail address
               </label>
               <input
                 type="email"
-                placeholder="you@example.com"
                 value={email}
-                onChange={e => setEmail(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && handleSubmit()}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                aria-label="E-mail address"
+                suppressHydrationWarning
                 style={{
                   width: "100%",
-                  border: "1.5px solid #dfd5fb",
+                  border: "1.5px solid #ddd5f4",
                   borderRadius: 10,
-                  padding: "12px 16px",
+                  padding: "14px 16px",
                   fontSize: 16,
                   color: "#1a1035",
+                  background: "#fdfcff",
                   outline: "none",
-                  background: "#faf9ff",
-                  fontFamily: "inherit",
                   boxSizing: "border-box",
+                  fontFamily: "inherit",
                 }}
-                onFocus={e => { e.target.style.borderColor = "#6d28d9"; e.target.style.background = "#fff"; }}
-                onBlur={e => { e.target.style.borderColor = "#dfd5fb"; e.target.style.background = "#faf9ff"; }}
+                onFocus={(event) => {
+                  event.target.style.borderColor = "#6d28d9";
+                  event.target.style.boxShadow = "0 0 0 3px rgba(109, 40, 217, 0.08)";
+                }}
+                onBlur={(event) => {
+                  event.target.style.borderColor = "#ddd5f4";
+                  event.target.style.boxShadow = "none";
+                }}
               />
             </div>
 
             {error && (
-              <p style={{ fontSize: 14, color: "#dc2626", marginBottom: 16 }}>⚠ {error}</p>
+              <p style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, color: "#dc2626", marginBottom: 16 }}>
+                <span aria-hidden="true">⚠</span>
+                <span>{error}</span>
+              </p>
             )}
 
             <button
-              onClick={handleSubmit}
-              disabled={loading || !email}
+              type="submit"
+              disabled={loading || !email.trim()}
               style={{
                 width: "100%",
-                background: loading || !email ? "#ddd6fe" : "#4f35be",
-                color: loading || !email ? "#a894f0" : "#fff",
+                background: loading || !email.trim() ? "#d8d0f6" : "linear-gradient(135deg, #4f35be 0%, #5d39d7 100%)",
+                color: loading || !email.trim() ? "#9384d8" : "#fff",
                 border: "none",
-                borderRadius: 10,
-                padding: "14px 0",
-                fontSize: 16,
+                borderRadius: 11,
+                padding: "15px 0",
+                fontSize: 18,
                 fontWeight: 700,
-                cursor: loading || !email ? "not-allowed" : "pointer",
+                cursor: loading || !email.trim() ? "not-allowed" : "pointer",
                 fontFamily: "inherit",
-                transition: "background 0.15s",
-                letterSpacing: "-0.01em",
+                letterSpacing: "-0.02em",
+                boxShadow: loading || !email.trim() ? "none" : "0 10px 20px rgba(79, 53, 190, 0.25)",
               }}
             >
-              {loading ? "送信中…" : "マジックリンクを送信"}
+              {loading ? "Sending..." : "Send Magic Link"}
             </button>
 
-            <p style={{ fontSize: 13, color: "#a696f2", marginTop: 22, lineHeight: 1.7, textAlign: "center" }}>
-              パスワード不要。許可された管理者のみログインできます。<br />
-              リンクの有効期限は1時間です。
+            <p style={{ fontSize: 13, color: "#8d7ec1", marginTop: 22, lineHeight: 1.7, textAlign: "center" }}>
+              No password required. Only authorized administrators can log in.
+              <br />
+              The link expires in an hour.
             </p>
-          </div>
+          </form>
         )}
+      </div>
+
+      <div
+        style={{
+          position: "fixed",
+          left: 18,
+          bottom: 18,
+          width: 32,
+          height: 32,
+          borderRadius: "50%",
+          background: "#1f1b2d",
+          color: "#fff",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: 18,
+          fontWeight: 700,
+          fontFamily: "Inter, system-ui, sans-serif",
+        }}
+      >
+        N
       </div>
     </div>
   );

@@ -10,7 +10,11 @@ type Workspace = {
   slug: string;
   created_at: string;
   admin_users: { email: string; is_main_admin: boolean }[];
+  teams_tenant_id: string | null;
+  teams_channel_count: number;
 };
+
+const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function SuperAdminPage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -31,6 +35,7 @@ export default function SuperAdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
+  const [editTenant, setEditTenant] = useState("");
   const [saving, setSaving] = useState(false);
 
 
@@ -94,6 +99,7 @@ export default function SuperAdminPage() {
     setEditingId(ws.id);
     setEditName(ws.name);
     setEditEmail(ws.admin_users?.find(u => u.is_main_admin)?.email ?? "");
+    setEditTenant(ws.teams_tenant_id ?? "");
   };
 
   const cancelEdit = () => setEditingId(null);
@@ -101,12 +107,21 @@ export default function SuperAdminPage() {
   const handleSaveEdit = async (id: string) => {
     if (!editName.trim() || !editEmail.trim()) return;
     if (!isValidEmail(editEmail)) { alert("メールアドレスの形式が正しくありません"); return; }
+    if (editTenant.trim() && !GUID_RE.test(editTenant.trim())) {
+      alert("テナントIDの形式が正しくありません（GUID形式で入力してください）");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/super-admin/workspaces", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, name: editName.trim(), adminEmail: editEmail.trim() }),
+        body: JSON.stringify({
+          id,
+          name: editName.trim(),
+          adminEmail: editEmail.trim(),
+          teams_tenant_id: editTenant.trim(),
+        }),
       });
       if (!res.ok) { const d = await res.json(); throw new Error(d.error); }
       setEditingId(null);
@@ -243,6 +258,21 @@ export default function SuperAdminPage() {
                             onChange={e => setEditEmail(e.target.value)}
                             placeholder="管理者メールアドレス"
                           />
+                          <div>
+                            <label className="block text-[11px] font-semibold text-[#6a5d8e] uppercase tracking-wider mb-1">
+                              Microsoft Teams テナントID
+                            </label>
+                            <input
+                              className="w-full border-[1.5px] border-[#ccc0fa] rounded-lg py-1.5 px-3 text-xs font-mono outline-none bg-[#faf9ff] text-[#1a1035] focus:border-[#6d28d9]"
+                              value={editTenant}
+                              onChange={e => setEditTenant(e.target.value)}
+                              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                              spellCheck={false}
+                            />
+                            <div className="text-[11px] text-[#9688c0] mt-1">
+                              Azure / Entra の「ディレクトリ（テナント）ID」。設定すると、このテナントからのTeams連携のみ許可されます。空欄で解除。
+                            </div>
+                          </div>
                         </div>
                       ) : (
                         <>
@@ -257,6 +287,27 @@ export default function SuperAdminPage() {
                           </div>
                           <div className="text-xs text-[#c4b5fd] mt-0.5">
                             作成日: {new Date(ws.created_at).toLocaleDateString("ja-JP")}
+                          </div>
+                          <div className="flex items-center gap-2 mt-2 text-xs">
+                            <span className="font-semibold text-[#6a5d8e]">Teams</span>
+                            {!ws.teams_tenant_id ? (
+                              <span className="px-2 py-0.5 rounded-full bg-[#f3f4f6] text-[#6b7280] border border-[#e5e7eb]">
+                                テナント未設定
+                              </span>
+                            ) : ws.teams_channel_count > 0 ? (
+                              <span className="px-2 py-0.5 rounded-full bg-[#ecfdf5] text-[#047857] border border-[#a7f3d0]">
+                                連携済み（{ws.teams_channel_count}チャンネル）
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full bg-[#fffbeb] text-[#b45309] border border-[#fde68a]">
+                                テナント設定済み・チャンネル未連携
+                              </span>
+                            )}
+                            {ws.teams_tenant_id && (
+                              <span className="font-mono text-[#9688c0] truncate" title={ws.teams_tenant_id}>
+                                {ws.teams_tenant_id}
+                              </span>
+                            )}
                           </div>
                         </>
                       )}

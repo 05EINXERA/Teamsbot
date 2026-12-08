@@ -12,17 +12,38 @@ function slugify(name: string): string {
     .replace(/-+/g, "-");
 }
 
+// Microsoft's shared tenant for personal accounts. It is not an organisation,
+// so it can never own a Teams install.
+const PERSONAL_MSA_TENANT = "9188040d-6c67-4c5b-b112-36a304b66dad";
+const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 export async function GET(req: NextRequest) {
   if (!(await isSuperAdmin(req)))
     return NextResponse.json({ error: "権限がありません" }, { status: 403 });
 
-  const { data, error } = await supabaseAdmin
-    .from("workspaces")
-    .select("*, admin_users(email, is_main_admin)")
-    .order("created_at", { ascending: false });
+  const [{ data, error }, { data: installs }] = await Promise.all([
+    supabaseAdmin
+      .from("workspaces")
+      .select("*, admin_users(email, is_main_admin)")
+      .order("created_at", { ascending: false }),
+    supabaseAdmin
+      .from("teams_installations")
+      .select("workspace_id")
+      .not("workspace_id", "is", null)
+      .is("removed_at", null),
+  ]);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data ?? []);
+
+  // Linked Teams channels per workspace, so the list can show connection state.
+  const channelCounts = new Map<string, number>();
+  for (const i of installs ?? []) {
+    channelCounts.set(i.workspace_id, (channelCounts.get(i.workspace_id) ?? 0) + 1);
+  }
+
+  return NextResponse.json(
+    (data ?? []).map((ws) => ({ ...ws, teams_channel_count: channelCounts.get(ws.id) ?? 0 }))
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -114,8 +135,62 @@ export async function PATCH(req: NextRequest) {
   if (!(await isSuperAdmin(req)))
     return NextResponse.json({ error: "権限がありません" }, { status: 403 });
 
-  const { id, slack_team_id, name, adminEmail } = await req.json();
+  const { id, slack_team_id, teams_tenant_id, name, adminEmail } = await req.json();
   if (!id) return NextResponse.json({ error: "ワークスペースIDは必須です" }, { status: 400 });
+
+  // Validate the Teams tenant before any write so a bad value can't leave the
+  // workspace half-updated. Empty string clears the link.
+  let teamsTenant: string | null | undefined;
+  if (teams_tenant_id !== undefined) {
+    teamsTenant = typeof teams_tenant_id === "string" ? teams_tenant_id.trim().toLowerCase() : "";
+    if (teamsTenant === "") {
+      teamsTenant = null;
+    } else {
+      if (!GUID_RE.test(teamsTenant)) {
+        return NextResponse.json(
+          { error: "テナントIDの形式が正しくありません（GUID形式で入力してください）" },
+          { status: 400 }
+        );
+      }
+      if (teamsTenant === PERSONAL_MSA_TENANT) {
+        return NextResponse.json(
+          { error: "個人用Microsoftアカウントのテナントは使用できません。職場または学校のテナントIDを入力してください。" },
+          { status: 400 }
+        );
+      }
+
+      // One tenant maps to one workspace: approvals are authorised by tenant,
+      // so a shared tenant would let one workspace approve another's responses.
+      const { data: taken } = await supabaseAdmin
+        .from("workspaces")
+        .select("name")
+        .eq("teams_tenant_id", teamsTenant)
+        .neq("id", id)
+        .limit(1)
+        .maybeSingle();
+      if (taken) {
+        return NextResponse.json(
+          { error: `このテナントIDは既にワークスペース「${taken.name}」に連携されています。` },
+          { status: 409 }
+        );
+      }
+
+      // Changing tenants while channels from the old tenant stay linked would
+      // keep posting cards that nobody there is authorised to approve.
+      const { count } = await supabaseAdmin
+        .from("teams_installations")
+        .select("conversation_id", { count: "exact", head: true })
+        .eq("workspace_id", id)
+        .is("removed_at", null)
+        .neq("tenant_id", teamsTenant);
+      if (count) {
+        return NextResponse.json(
+          { error: "別のテナントのTeamsチャンネルが連携中です。先にそのアプリをTeamsから削除してください。" },
+          { status: 409 }
+        );
+      }
+    }
+  }
 
   // Update workspace name if provided
   if (name !== undefined) {
@@ -163,6 +238,14 @@ export async function PATCH(req: NextRequest) {
     const { error } = await supabaseAdmin
       .from("workspaces")
       .update({ slack_team_id: slack_team_id?.trim() || null })
+      .eq("id", id);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  if (teamsTenant !== undefined) {
+    const { error } = await supabaseAdmin
+      .from("workspaces")
+      .update({ teams_tenant_id: teamsTenant })
       .eq("id", id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   }

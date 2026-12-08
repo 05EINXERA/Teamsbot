@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { checkSlackConnectAccess, SLACK_STATE_COOKIE } from "@/lib/slack-oauth";
 
 export async function GET(req: NextRequest) {
   const code  = req.nextUrl.searchParams.get("code");
@@ -11,7 +12,15 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const parts        = state.split(":");
+  // The state must be the one /api/slack/install issued to this browser.
+  // Otherwise a link carrying someone else's code could attach their channel.
+  if (!state || req.cookies.get(SLACK_STATE_COOKIE)?.value !== state) {
+    return NextResponse.redirect(
+      `${process.env.NEXT_PUBLIC_BASE_URL}/admin?tab=settings&slack_error=invalid_state`
+    );
+  }
+
+  const parts        = state.split("|")[0].split(":");
   const workspaceSlug = parts[0] ?? "";
   const channelType   = parts[1] ?? "approval";
   const idKind        = parts[2] as "dept" | "checklist" | undefined;
@@ -30,6 +39,18 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const denied = await checkSlackConnectAccess(req, {
+    workspaceSlug,
+    channel: channelType,
+    departmentId,
+    checklistId,
+  });
+  if (denied) {
+    return NextResponse.redirect(
+      `${process.env.NEXT_PUBLIC_BASE_URL}/admin?tab=settings&slack_error=${denied}`
+    );
+  }
+
   // Exchange code for tokens
   const slackRes = await fetch("https://slack.com/api/oauth.v2.access", {
     method: "POST",
@@ -44,9 +65,8 @@ export async function GET(req: NextRequest) {
 
   const data = await slackRes.json();
 
-  console.log("[slack/callback] Slack API response:", JSON.stringify(data, null, 2));
-
   if (!data.ok) {
+    console.error("[slack/callback] Slack API error:", data.error);
     return NextResponse.redirect(
       `${process.env.NEXT_PUBLIC_BASE_URL}/admin?tab=settings&slack_error=slack_${data.error ?? "unknown"}`
     );
@@ -56,7 +76,7 @@ export async function GET(req: NextRequest) {
   const webhookUrl = data.incoming_webhook?.url as string | undefined;
 
   if (!webhookUrl) {
-    console.error("[slack/callback] No incoming_webhook.url in Slack response. Full response:", data);
+    console.error("[slack/callback] No incoming_webhook.url in Slack response");
     return NextResponse.redirect(
       `${process.env.NEXT_PUBLIC_BASE_URL}/admin?tab=settings&slack_error=no_webhook_url`
     );
