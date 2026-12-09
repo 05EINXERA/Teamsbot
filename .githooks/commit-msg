@@ -1,0 +1,19 @@
+#!/bin/sh
+# Enforces AGENTS.md rule 6: Conventional Commit subject + "Refs: CHG-NNNN" trailer.
+msg_file="$1"
+subject=$(head -n1 "$msg_file")
+
+case "$subject" in
+  Merge\ *|Revert\ *|fixup!*|squash!*) exit 0 ;;
+esac
+
+if ! echo "$subject" | grep -Eq '^(feat|fix|security|refactor|perf|test|docs|chore|build|ci)(\([a-z0-9._-]+\))?!?: .{1,72}$'; then
+  echo "commit-msg: subject must be 'type(scope): summary' (<=72 chars after the colon)." >&2
+  echo "  types: feat fix security refactor perf test docs chore build ci" >&2
+  exit 1
+fi
+if ! grep -Eq '^Refs: CHG-[0-9]{4}( *, *CHG-[0-9]{4})*$' "$msg_file"; then
+  echo "commit-msg: missing trailer line 'Refs: CHG-NNNN' (own line, in the message body)." >&2
+  exit 1
+fi
+exit 0

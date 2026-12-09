@@ -1,0 +1,28 @@
+#!/bin/sh
+# Enforces AGENTS.md rules 1-2: no commits on protected branches; branch name must be <type>/CHG-NNNN-<slug>.
+# Emergency override (human only): ALLOW_PROTECTED_COMMIT=1 git commit ...
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
+[ "$branch" = "HEAD" ] && exit 0   # detached HEAD (rebase etc.)
+
+case "$branch" in
+  main|master|dev|test|production|Production)
+    if [ "$ALLOW_PROTECTED_COMMIT" = "1" ]; then exit 0; fi
+    echo "pre-commit: refusing to commit on protected branch '$branch'." >&2
+    echo "  Create a branch: git switch -c <type>/CHG-NNNN-<slug>   (see AGENTS.md, .dev/README.md)" >&2
+    exit 1 ;;
+esac
+
+if ! echo "$branch" | grep -Eq '^(feat|fix|security|refactor|perf|test|docs|chore)/CHG-[0-9]{4}-[a-z0-9]+(-[a-z0-9]+)*$'; then
+  echo "pre-commit: branch '$branch' must match <type>/CHG-NNNN-<kebab-slug>" >&2
+  echo "  types: feat fix security refactor perf test docs chore" >&2
+  exit 1
+fi
+
+# generated agent mirrors must be in sync with their canonical sources
+if command -v node >/dev/null 2>&1 && [ -f scripts/sync-agent-assets.mjs ]; then
+  node scripts/sync-agent-assets.mjs --check >/dev/null 2>&1 || {
+    echo "pre-commit: agent assets out of sync. Run: npm run agent:sync && git add -A .claude .agent" >&2
+    exit 1
+  }
+fi
+exit 0

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # teams app package output
 /teams-package/
+
+# agentic workflow tracker (local only; see AGENTS.md)
+/.dev/
