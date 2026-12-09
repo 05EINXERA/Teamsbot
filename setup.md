@@ -67,6 +67,7 @@ Create a file named `.env.local` in the project root (it is git-ignored, so it d
 | `CRON_SECRET` | Any long random string | **Required.** Protects the daily and monthly cron routes; they return 500 if it is unset |
 | `NEXT_PUBLIC_BASE_URL` | Public HTTPS URL of the app, no trailing slash | Slack and Teams only |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | From your Slack app | Slack only |
+| `SLACK_SIGNING_SECRET` | Slack app > Basic Information > Signing Secret | **Required for Slack approvals**; the interactivity route returns 500 if unset |
 | `CLIENT_ID`, `CLIENT_SECRET`, `TENANT_ID` | From your Entra app registration | Teams only |
 
 Two mistakes cost us time: a service-role key saved under a `NEXT_PUBLIC_` name is exposed to the browser and is not read by the server, and a trailing slash on the site URL produces a broken `//admin/login/callback` redirect.
