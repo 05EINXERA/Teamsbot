@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { escapeSlack } from "@/lib/slack-text";
 import {
   isAllowedSlackResponseUrl,
   parseApprovalPayload,
@@ -117,8 +118,8 @@ function approvedBlocks(originalBlocks: unknown, approver: string, reason: strin
   cleaned.push({
     type: "section",
     block_id: "approved_block",
-    text: { type: "mrkdwn", text: `${approver}が承認しました
-*コメント:* ${reason}` },
+    text: { type: "mrkdwn", text: `${escapeSlack(approver)}が承認しました
+*コメント:* ${escapeSlack(reason)}` },
   });
   return cleaned;
 }

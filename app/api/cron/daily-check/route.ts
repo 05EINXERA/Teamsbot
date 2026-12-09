@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cronAuthFailure } from "@/lib/cron-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { escapeSlack } from "@/lib/slack-text";
 import { getWebhookUrl } from "@/lib/slack-helpers";
 import { getConversationId, getMessagingProvider } from "@/lib/teams-helpers";
 import { getTeamsApp } from "@/lib/teams-app";
@@ -12,7 +13,7 @@ function isWeekend(date: Date): boolean {
 }
 
 async function sendReminder(webhookUrl: string, titles: string[]): Promise<void> {
-  const list = titles.map(t => `• ${t}`).join("\n");
+  const list = titles.map(t => `• ${escapeSlack(t)}`).join("\n");
   const text = `<!channel>\n本日、以下のチェックリストの提出を確認できませんでした。状況を確認いただけますか？\n${list}`;
 
   await fetch(webhookUrl, {

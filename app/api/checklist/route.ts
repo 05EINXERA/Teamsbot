@@ -5,21 +5,23 @@ import { getConversationId, getMessagingProvider } from "@/lib/teams-helpers";
 import { getTeamsApp } from "@/lib/teams-app";
 import { buildApprovalCard } from "@/lib/teams-cards";
 import { MessageActivity } from "@microsoft/teams.api";
+import { parseSubmission, valueKeysBelongToChecklist } from "@/lib/submit-validation";
+import { escapeSlack } from "@/lib/slack-text";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const {
-      checklist_id, submitted_by, reason, values,
-      completedItems, totalItems,
-      department_id, user_id,
-    } = body;
-
-    if (!checklist_id || !submitted_by || !values) {
-      return NextResponse.json({ error: "必須項目が不足しています" }, { status: 400 });
+    const parsed = parseSubmission(body);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
+    const {
+      checklistId: checklist_id, submittedBy: submitted_by, values,
+      departmentId: department_id, userId: user_id,
+    } = parsed.value;
+    const reason = parsed.value.reason ?? undefined;
 
     // Fetch checklist (includes workspace_id)
     const { data: checklistData, error: checklistFetchErr } = await supabaseAdmin
@@ -36,6 +38,35 @@ export async function POST(req: NextRequest) {
     const resolvedDeptId = checklistData.is_large_checklist
       ? (department_id || null)
       : singleDeptId;
+
+    // Reject ids that do not belong to this checklist / workspace.
+    const { data: ownSections, error: ownSectionsErr } = await supabaseAdmin
+      .from("checklist_sections")
+      .select("checklist_items(id)")
+      .eq("checklist_id", checklist_id);
+    if (ownSectionsErr) throw ownSectionsErr;
+    const ownItemIds = (ownSections ?? []).flatMap(
+      (sec) => ((sec.checklist_items ?? []) as { id: number }[]).map((i) => i.id)
+    );
+    if (!valueKeysBelongToChecklist(Object.keys(values), ownItemIds)) {
+      return NextResponse.json({ error: "リクエストが不正です" }, { status: 400 });
+    }
+
+    if (checklistData.is_large_checklist && department_id !== null) {
+      const { data: dept } = await supabaseAdmin
+        .from("departments").select("id")
+        .eq("id", department_id).eq("workspace_id", workspaceId).maybeSingle();
+      if (!dept) return NextResponse.json({ error: "リクエストが不正です" }, { status: 400 });
+    }
+
+    if (user_id !== null) {
+      const { data: orgUser } = await supabaseAdmin
+        .from("org_users").select("id, department_id")
+        .eq("id", user_id).eq("workspace_id", workspaceId).maybeSingle();
+      if (!orgUser || (resolvedDeptId && orgUser.department_id !== resolvedDeptId)) {
+        return NextResponse.json({ error: "リクエストが不正です" }, { status: 400 });
+      }
+    }
 
     // 1. Fetch department name upfront so it can be stored as a snapshot
     let departmentName = "";
@@ -140,6 +171,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, responseId });
     }
 
+    // Slack mrkdwn copies: user-typed text is escaped so <!channel> or <url|x> cannot act as a mention/link.
+    const slackReason = escapeSlack(reasonText);
+    const slackDept = escapeSlack(departmentName);
+    const slackBy = escapeSlack(submitted_by);
+    const slackMissing = missingItems.map(escapeSlack);
+    const slackApprovalBody = hasMissing
+      ? `${slackMissing.join("\n")} はチェックしませんでした。\n コメント： ${slackReason}`
+      : `\nすべてのタスクが完了しました\n コメント：${slackReason}`;
+
     // 5. Fetch webhook URLs — dept-specific first, falls back to workspace
     const [approvalUrl, securityUrl] = await Promise.all([
       getWebhookUrl(checklist_id, resolvedDeptId, "approval", workspaceId),
@@ -163,7 +203,7 @@ export async function POST(req: NextRequest) {
         },
         {
           type: "section",
-          text: { type: "mrkdwn", text: approvalBodyText },
+          text: { type: "mrkdwn", text: slackApprovalBody },
         },
         {
           type: "input",
@@ -195,8 +235,8 @@ export async function POST(req: NextRequest) {
 
     // ── Security channel payload ───────────────────────────────────────────────
     const securityText = hasMissing
-      ? `*${departmentName}の ${submitted_by} が最終退出しました。\n${missingItems.join("\n")} はチェックしませんでした。 \nコメント：${reasonText}*`
-      : `*${departmentName}の ${submitted_by} が最終退出しました。\nコメント：${reasonText}*`;
+      ? `*${slackDept}の ${slackBy} が最終退出しました。\n${slackMissing.join("\n")} はチェックしませんでした。 \nコメント：${slackReason}*`
+      : `*${slackDept}の ${slackBy} が最終退出しました。\nコメント：${slackReason}*`;
 
     const securityPayload = { text: securityText };
 
