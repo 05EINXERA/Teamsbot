@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getUserContext } from "@/lib/auth-helpers";
+import { parseRowId } from "@/lib/checklist-ownership";
 
 export async function GET(req: NextRequest) {
   const ctx = await getUserContext(req);
@@ -45,15 +46,22 @@ export async function PATCH(req: NextRequest) {
   const ctx = await getUserContext(req);
   if (!ctx?.isMainAdmin) return NextResponse.json({ error: "権限がありません" }, { status: 403 });
 
-  const { id, name, approval_url, security_url, reminder_url } = await req.json();
+  const { id: rawId, name, approval_url, security_url, reminder_url } = await req.json();
   if (!name?.trim()) return NextResponse.json({ error: "名前は必須です" }, { status: 400 });
 
-  const { error } = await supabaseAdmin
+  const id = parseRowId(rawId);
+  if (id === null) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
+
+  // The department must belong to the caller's workspace before anything is written
+  // (including the Slack webhook config below).
+  const { data: updated, error } = await supabaseAdmin
     .from("departments")
     .update({ name: name.trim() })
     .eq("id", id)
-    .eq("workspace_id", ctx.workspaceId);
+    .eq("workspace_id", ctx.workspaceId)
+    .select("id");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!updated || updated.length === 0) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
 
   if (approval_url || security_url || reminder_url) {
     const { error: slackError } = await supabaseAdmin
