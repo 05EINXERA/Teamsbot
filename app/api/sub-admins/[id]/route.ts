@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserContext } from "@/lib/auth-helpers";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { isValidEmail } from "@/lib/utils";
+import { checklistsInWorkspace } from "@/lib/tenant-guards";
 
 export async function PATCH(
   req: NextRequest,
@@ -12,6 +13,20 @@ export async function PATCH(
 
   const { id: subAdminId } = await params;
   const { checklist_ids, email } = await req.json();
+
+  // Only sub-admins of the caller's own workspace, and only the caller's own checklists.
+  const { data: target } = await supabaseAdmin
+    .from("admin_users")
+    .select("id")
+    .eq("id", subAdminId)
+    .eq("workspace_id", ctx.workspaceId)
+    .eq("is_main_admin", false)
+    .maybeSingle();
+  if (!target) return NextResponse.json({ error: "サブ管理者が見つかりません" }, { status: 404 });
+
+  if (checklist_ids !== undefined && !(await checklistsInWorkspace(checklist_ids, ctx.workspaceId))) {
+    return NextResponse.json({ error: "無効なチェックリストが含まれています" }, { status: 400 });
+  }
 
   if (email !== undefined) {
     if (!email.trim()) return NextResponse.json({ error: "メールアドレスは必須です" }, { status: 400 });
@@ -66,7 +81,9 @@ export async function DELETE(
   const { error } = await supabaseAdmin
     .from("admin_users")
     .delete()
-    .eq("id", subAdminId);
+    .eq("id", subAdminId)
+    .eq("workspace_id", ctx.workspaceId)
+    .eq("is_main_admin", false);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getUserContext } from "@/lib/auth-helpers";
+import { departmentsInWorkspace, redactBotToken } from "@/lib/tenant-guards";
 
 export async function GET(req: NextRequest) {
   const ctx = await getUserContext(req);
@@ -19,7 +20,9 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data ?? []);
+  return NextResponse.json(
+    (data ?? []).map((c) => ({ ...c, checklist_slack_configs: redactBotToken(c.checklist_slack_configs) }))
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -31,6 +34,13 @@ export async function POST(req: NextRequest) {
 
   if (!Array.isArray(department_ids) || department_ids.length === 0) {
     return NextResponse.json({ error: "少なくとも1つの部署を選択してください。" }, { status: 400 });
+  }
+
+  if (!(await departmentsInWorkspace(department_ids, ctx.workspaceId))) {
+    return NextResponse.json({ error: "無効な部署が含まれています" }, { status: 400 });
+  }
+  if (!Array.isArray(sections)) {
+    return NextResponse.json({ error: "セクションが必要です" }, { status: 400 });
   }
 
   const { data: cl, error: clErr } = await supabaseAdmin

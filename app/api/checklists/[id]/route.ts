@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getUserContext } from "@/lib/auth-helpers";
+import { departmentsInWorkspace } from "@/lib/tenant-guards";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const checklistId = Number((await params).id);
@@ -44,6 +45,20 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "少なくとも1つの部署を選択してください。" }, { status: 400 });
   }
 
+  // Every write below is keyed by checklist/section/item id alone, so make
+  // sure this checklist is in the caller's workspace before touching anything.
+  const { data: owned } = await supabaseAdmin
+    .from("checklists")
+    .select("id")
+    .eq("id", checklistId)
+    .eq("workspace_id", ctx.workspaceId)
+    .maybeSingle();
+  if (!owned) return NextResponse.json({ error: "チェックリストが見つかりません" }, { status: 404 });
+
+  if (!(await departmentsInWorkspace(department_ids, ctx.workspaceId)) || !Array.isArray(sections)) {
+    return NextResponse.json({ error: "無効なリクエストです" }, { status: 400 });
+  }
+
   const { error: clErr } = await supabaseAdmin
     .from("checklists")
     .update({
@@ -74,6 +89,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
   const existingSectionIds = (existingSections || []).map((s) => s.id);
   const incomingSectionIds = sections.filter((s: any) => s.id).map((s: any) => s.id);
+  if (incomingSectionIds.some((id: number) => !existingSectionIds.includes(id))) {
+    return NextResponse.json({ error: "無効なセクションが含まれています" }, { status: 400 });
+  }
   const sectionsToDelete   = existingSectionIds.filter((id) => !incomingSectionIds.includes(id));
 
   if (sectionsToDelete.length) {
@@ -91,7 +109,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       const { error } = await supabaseAdmin
         .from("checklist_sections")
         .update({ title: sec.title, order_index: sec.order_index })
-        .eq("id", sec.id);
+        .eq("id", sec.id)
+        .eq("checklist_id", checklistId);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       sectionId = sec.id;
     } else {
@@ -111,6 +130,11 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const existingItemIds = (existingItems || []).map((i) => i.id);
     const incomingItemIds = (sec.tasks || []).filter((t: any) => t.id).map((t: any) => t.id);
+    // Items may only be edited in place if they already live in this section.
+    // (An item moved between sections is re-created by the client without an id.)
+    if (incomingItemIds.some((id: number) => !existingItemIds.includes(id))) {
+      return NextResponse.json({ error: "無効な項目が含まれています" }, { status: 400 });
+    }
     const itemsToDelete   = existingItemIds.filter((id) => !incomingItemIds.includes(id));
 
     if (itemsToDelete.length) {

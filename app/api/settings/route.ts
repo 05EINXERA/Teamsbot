@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
     .maybeSingle();
 
   return NextResponse.json({
-    bot_token:    config?.bot_token    ?? null,
+    // Never sent to the browser; the UI only needs to know it is connected.
+    bot_token:    config?.bot_token ? "connected" : null,
     approval_url: config?.approval_url ?? null,
     security_url: config?.security_url ?? null,
     reminder_url: config?.reminder_url ?? null,

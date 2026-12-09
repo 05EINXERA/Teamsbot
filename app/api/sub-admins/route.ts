@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserContext } from "@/lib/auth-helpers";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { isValidEmail } from "@/lib/utils";
+import { checklistsInWorkspace } from "@/lib/tenant-guards";
 
 export async function GET(req: NextRequest) {
   const ctx = await getUserContext(req);
@@ -27,6 +28,10 @@ export async function POST(req: NextRequest) {
   if (!isValidEmail(email)) return NextResponse.json({ error: "メールアドレスの形式が正しくありません" }, { status: 400 });
 
   const lowerEmail = email.trim().toLowerCase();
+
+  if (checklist_ids !== undefined && !(await checklistsInWorkspace(checklist_ids, ctx.workspaceId))) {
+    return NextResponse.json({ error: "無効なチェックリストが含まれています" }, { status: 400 });
+  }
 
   const { data: existing } = await supabaseAdmin
     .from("admin_users")

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { isSlackResponseUrl, verifySlackSignature } from "@/lib/slack-verify";
 
 async function findBotTokenForTeam(teamId: string): Promise<string | null> {
 
@@ -64,17 +65,71 @@ async function resolveUserName(teamId: string, userId: string, fallback: string)
   }
 }
 
+/**
+ * Slack team ids that legitimately own this submission: the workspace's own
+ * team plus any per-checklist / per-department Slack connection.
+ */
+async function teamIdsForResponse(responseId: number): Promise<Set<string> | null> {
+  const { data: response } = await supabaseAdmin
+    .from("responses")
+    .select("workspace_id, checklist_id, department_id")
+    .eq("id", responseId)
+    .maybeSingle();
+  if (!response) return null;
+
+  const ids = new Set<string>();
+  const add = (v: string | null | undefined) => { if (v) ids.add(v); };
+
+  const [{ data: ws }, { data: cl }, { data: dept }] = await Promise.all([
+    supabaseAdmin.from("workspaces").select("slack_team_id").eq("id", response.workspace_id).maybeSingle(),
+    supabaseAdmin.from("checklist_slack_configs").select("slack_team_id").eq("checklist_id", response.checklist_id),
+    response.department_id
+      ? supabaseAdmin.from("department_slack_configs").select("slack_team_id").eq("department_id", response.department_id)
+      : Promise.resolve({ data: [] as { slack_team_id: string | null }[] }),
+  ]);
+  add(ws?.slack_team_id);
+  (cl ?? []).forEach((r) => add(r.slack_team_id));
+  (dept ?? []).forEach((r) => add(r.slack_team_id));
+  return ids;
+}
+
 export async function POST(req: NextRequest) {
-  const formData = await req.formData();
-  const payload = JSON.parse(formData.get("payload") as string);
+  // Only genuine Slack requests are accepted. The signature covers the raw
+  // body, so read it as text first and parse it ourselves.
+  const rawBody = await req.text();
+  if (!verifySlackSignature(req, rawBody)) {
+    return NextResponse.json({ error: "invalid signature" }, { status: 401 });
+  }
 
-  // 📦 Get metadata from button
-  const action = payload.actions?.[0];
-  const parsedValue = JSON.parse(action.value || "{}");
+  let payload: any;
+  let parsedValue: any;
+  try {
+    payload = JSON.parse(new URLSearchParams(rawBody).get("payload") ?? "");
+    parsedValue = JSON.parse(payload.actions?.[0]?.value || "{}");
+  } catch {
+    return NextResponse.json({ error: "bad payload" }, { status: 400 });
+  }
 
-  const response_id = parsedValue.response_id;
+  // response_url is attacker-influenced input from our point of view; only
+  // ever call back to Slack itself.
+  if (!isSlackResponseUrl(payload.response_url) || !payload.team?.id || !payload.user?.id) {
+    return NextResponse.json({ error: "bad payload" }, { status: 400 });
+  }
 
-  
+  const response_id = Number(parsedValue.response_id);
+  if (!Number.isInteger(response_id)) {
+    return NextResponse.json({ error: "bad payload" }, { status: 400 });
+  }
+
+  // The click must come from the Slack workspace that owns this submission.
+  // A signature alone is not enough: anyone who installs this Slack app in
+  // their own workspace gets validly signed clicks.
+  const owners = await teamIdsForResponse(response_id);
+  if (!owners || !owners.has(payload.team.id)) {
+    console.warn("[slack/interactivity] team/response mismatch", { team: payload.team.id, response_id });
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+
   if (response_id) {
     const { data: existing } = await supabaseAdmin
       .from("response_approvals")

@@ -14,6 +14,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         .from("checklists")
         .select("*, checklist_sections(*, checklist_items(*)), checklist_departments(department_id)")
         .eq("id", checklistId)
+        .eq("workspace_id", ctx.workspaceId)
         .single();
     if (error) return NextResponse.json({ error: error.message}, { status: 404 });
     

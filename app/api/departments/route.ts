@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getUserContext } from "@/lib/auth-helpers";
+import { departmentsInWorkspace, redactBotToken } from "@/lib/tenant-guards";
 
 export async function GET(req: NextRequest) {
   const ctx = await getUserContext(req);
@@ -12,7 +13,9 @@ export async function GET(req: NextRequest) {
     .eq("workspace_id", ctx.workspaceId)
     .order("name");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data);
+  return NextResponse.json(
+    (data ?? []).map((d) => ({ ...d, department_slack_configs: redactBotToken(d.department_slack_configs) }))
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -47,6 +50,13 @@ export async function PATCH(req: NextRequest) {
 
   const { id, name, approval_url, security_url, reminder_url } = await req.json();
   if (!name?.trim()) return NextResponse.json({ error: "名前は必須です" }, { status: 400 });
+
+  // The Slack config below is keyed by department id alone, so confirm the
+  // department is ours first; otherwise another workspace's webhooks could be
+  // overwritten by guessing an id.
+  if (!(await departmentsInWorkspace([id], ctx.workspaceId))) {
+    return NextResponse.json({ error: "部署が見つかりません" }, { status: 404 });
+  }
 
   const { error } = await supabaseAdmin
     .from("departments")
