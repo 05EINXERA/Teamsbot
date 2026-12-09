@@ -262,7 +262,7 @@ export function ChecklistsTab({
                     });
                   }}
                 >
-                  {linkCopiedId === cl.id ? "コピーしました" : "リンクをコピー"}
+                  {linkCopiedId === cl.id ? "コピー済み" : "リンクをコピー"}
                 </button>
                 <button
                   className="text-[10px] sm:text-xs text-[#4b3d80] bg-[#ede9fe] border border-[#ccc0fa] rounded-lg py-1 px-2 sm:py-1.5 sm:px-3.5 cursor-pointer"
