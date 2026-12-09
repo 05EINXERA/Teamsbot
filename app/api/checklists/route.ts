@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getUserContext } from "@/lib/auth-helpers";
+import { normalizeIdList } from "@/lib/checklist-ownership";
+import { departmentsBelongToWorkspace } from "@/lib/workspace-ownership";
 
 export async function GET(req: NextRequest) {
   const ctx = await getUserContext(req);
@@ -27,10 +29,29 @@ export async function POST(req: NextRequest) {
   if (!ctx) return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
   if (!ctx.isMainAdmin) return NextResponse.json({ error: "権限がありません" }, { status: 403 });
 
-  const { title, sections, created_by, department_ids } = await req.json();
+  let body: { title?: string; sections?: unknown; created_by?: string; department_ids?: unknown };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "リクエストが不正です" }, { status: 400 });
+  }
+  const { title, created_by } = body;
+  const sections = Array.isArray(body.sections) ? body.sections : null;
+  if (!sections) return NextResponse.json({ error: "セクションの指定が不正です" }, { status: 400 });
 
-  if (!Array.isArray(department_ids) || department_ids.length === 0) {
+  const parsedDepts = normalizeIdList(body.department_ids);
+  if (!parsedDepts.ok || parsedDepts.ids.length === 0) {
     return NextResponse.json({ error: "少なくとも1つの部署を選択してください。" }, { status: 400 });
+  }
+  const department_ids = parsedDepts.ids;
+
+  try {
+    if (!(await departmentsBelongToWorkspace(ctx.workspaceId, department_ids))) {
+      return NextResponse.json({ error: "部署の指定が不正です" }, { status: 400 });
+    }
+  } catch (err) {
+    console.error("[checklists POST] department lookup failed:", err);
+    return NextResponse.json({ error: "サーバーエラーが発生しました" }, { status: 500 });
   }
 
   const { data: cl, error: clErr } = await supabaseAdmin

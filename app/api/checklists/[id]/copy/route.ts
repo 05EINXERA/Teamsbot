@@ -1,21 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getUserContext } from "@/lib/auth-helpers";
+import { parseRowId } from "@/lib/checklist-ownership";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string}>}) {
     const ctx = await getUserContext(req);
     if (!ctx) return NextResponse.json({ error: "認証が必要です"}, { status: 401 });
 
-    const checklistId = Number((await params).id);
+    if (!ctx.isMainAdmin) return NextResponse.json({ error: "権限がありません"}, { status: 403 });
 
-    if (!ctx.isMainAdmin) return NextResponse.json({ error: "権限がありません"}, { status: 403 });  
+    const checklistId = parseRowId((await params).id);
+    if (checklistId === null) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
 
     const { data: orgChecklist, error }= await supabaseAdmin
         .from("checklists")
         .select("*, checklist_sections(*, checklist_items(*)), checklist_departments(department_id)")
         .eq("id", checklistId)
-        .single();
-    if (error) return NextResponse.json({ error: error.message}, { status: 404 });
+        .eq("workspace_id", ctx.workspaceId)
+        .maybeSingle();
+    if (error) {
+        console.error("[checklists copy] source lookup failed:", error);
+        return NextResponse.json({ error: "サーバーエラーが発生しました" }, { status: 500 });
+    }
+    if (!orgChecklist) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
     
     const { data: newChecklist, error: clErr } = await supabaseAdmin
         .from("checklists")

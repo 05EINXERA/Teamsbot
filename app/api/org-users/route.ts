@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getUserContext } from "@/lib/auth-helpers";
+import { parseRowId } from "@/lib/checklist-ownership";
+import { departmentsBelongToWorkspace } from "@/lib/workspace-ownership";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -41,10 +43,20 @@ export async function POST(req: NextRequest) {
   const ctx = await getUserContext(req);
   if (!ctx?.isMainAdmin) return NextResponse.json({ error: "権限がありません" }, { status: 403 });
 
-  const { names, department_id } = await req.json();
+  const { names, department_id: rawDepartmentId } = await req.json();
   if (!Array.isArray(names)) return NextResponse.json({ error: "配列が必要です" }, { status: 400 });
   if (names.length == 0) return NextResponse.json({ error: "入力が空です"}, {status: 400})
-  if (!department_id) return NextResponse.json({ error: "部署は必須です" }, { status: 400 });
+  if (!rawDepartmentId) return NextResponse.json({ error: "部署は必須です" }, { status: 400 });
+
+  const department_id = parseRowId(rawDepartmentId);
+  try {
+    if (department_id === null || !(await departmentsBelongToWorkspace(ctx.workspaceId, [department_id]))) {
+      return NextResponse.json({ error: "部署の指定が不正です" }, { status: 400 });
+    }
+  } catch (err) {
+    console.error("[org-users POST] department lookup failed:", err);
+    return NextResponse.json({ error: "サーバーエラーが発生しました" }, { status: 500 });
+  }
 
   const { data: existingUsers, error: fetchError } = await supabaseAdmin
     .from("org_users")
