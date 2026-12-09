@@ -64,7 +64,7 @@ Create a file named `.env.local` in the project root (it is git-ignored, so it d
 | `NEXT_PUBLIC_PUBLIC_SITE_URL` | `http://localhost:3000`, no trailing slash | Magic-link redirect |
 | `SUPER_ADMIN_EMAILS` | Your email, comma-separated for several | Who may open the super-admin area |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE`, `EMAIL_FROM` | Resend: `smtp.resend.com`, 587, `resend`, API key, false | Monthly report email |
-| `CRON_SECRET` | Any long random string | Protects the daily and monthly cron routes |
+| `CRON_SECRET` | Any long random string | **Required.** Protects the daily and monthly cron routes; they return 500 if it is unset |
 | `NEXT_PUBLIC_BASE_URL` | Public HTTPS URL of the app, no trailing slash | Slack and Teams only |
 | `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | From your Slack app | Slack only |
 | `CLIENT_ID`, `CLIENT_SECRET`, `TENANT_ID` | From your Entra app registration | Teams only |

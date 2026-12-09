@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cronAuthFailure } from "@/lib/cron-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import nodemailer from "nodemailer";
 
@@ -160,12 +161,8 @@ async function sendReportEmail(
 // ─── Route handler ────────────────────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authFailure = cronAuthFailure(req);
+  if (authFailure) return authFailure;
 
   try {
     const now = new Date();
@@ -195,7 +192,7 @@ export async function GET(req: NextRequest) {
     const transporter = createTransporter();
     await transporter.verify();
 
-    const results: { email: string; rows: number; skipped?: boolean; error?: string }[] = [];
+    const results: { workspace_id: string; rows: number; skipped?: boolean; error?: string }[] = [];
 
     for (const admin of admins) {
       try {
@@ -203,17 +200,17 @@ export async function GET(req: NextRequest) {
 
         if (rows.length === 0) {
           console.log(`ℹ️  No data for workspace ${admin.workspace_id} (${admin.email}) — skipping`);
-          results.push({ email: admin.email, rows: 0, skipped: true });
+          results.push({ workspace_id: admin.workspace_id, rows: 0, skipped: true });
           continue;
         }
 
         const csv = toCSV(rows);
         await sendReportEmail(transporter, admin.email, csv, label, rows.length);
         console.log(`📧 Report (${rows.length} rows) emailed to ${admin.email}`);
-        results.push({ email: admin.email, rows: rows.length });
+        results.push({ workspace_id: admin.workspace_id, rows: rows.length });
       } catch (err: any) {
         console.error(`⚠️  Failed to generate/send report for ${admin.email} (workspace ${admin.workspace_id}):`, err.message);
-        results.push({ email: admin.email, rows: 0, error: err.message });
+        results.push({ workspace_id: admin.workspace_id, rows: 0, error: "report failed" });
       }
     }
 
@@ -221,6 +218,6 @@ export async function GET(req: NextRequest) {
 
   } catch (err: any) {
     console.error("❌ Monthly report error:", err.message);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: "Monthly report failed" }, { status: 500 });
   }
 }

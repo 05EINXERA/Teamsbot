@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cronAuthFailure } from "@/lib/cron-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getWebhookUrl } from "@/lib/slack-helpers";
 import { getConversationId, getMessagingProvider } from "@/lib/teams-helpers";
@@ -150,12 +151,8 @@ async function processWorkspace(workspaceId: string): Promise<string> {
 }
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authFailure = cronAuthFailure(req);
+  if (authFailure) return authFailure;
 
   try {
     const now = new Date();
@@ -181,6 +178,6 @@ export async function GET(req: NextRequest) {
 
   } catch (err: any) {
     console.error("❌ Daily check error:", err.message);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: "Daily check failed" }, { status: 500 });
   }
 }
