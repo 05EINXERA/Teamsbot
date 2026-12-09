@@ -75,7 +75,8 @@ for (const root of mirrorRoots) if (fs.existsSync(root)) for (const f of listFil
 for (const [file, content] of wanted) {
   const cur = fs.existsSync(file) ? fs.readFileSync(file) : null;
   const next = Buffer.isBuffer(content) ? content : Buffer.from(content);
-  if (!cur || !cur.equals(next)) {
+  const norm = (b) => b.toString("utf8").replace(/\r\n/g, "\n");
+  if (!cur || norm(cur) !== norm(next)) {
     drift.push(path.relative(ROOT, file));
     if (!check) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, next); }
   }
