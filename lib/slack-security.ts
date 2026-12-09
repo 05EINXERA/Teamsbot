@@ -54,8 +54,8 @@ export type ApprovalPayload = {
   team: { id: string };
   user: { id: string; username?: string; name?: string };
   response_url?: string;
-  message?: { blocks?: any[] };
-  state?: any;
+  message?: { blocks?: unknown[] };
+  state?: { values?: { reason_block?: { input_reason?: { value?: string | null } } } };
   actions: { action_id: string; value?: string }[];
 };
 
