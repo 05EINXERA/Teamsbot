@@ -36,6 +36,7 @@ export function ChecklistsTab({
 
   const [copyingId, setCopyingId] = useState<number | null>(null);
   const [successMsg, setSuccessMsg] = useState("");
+  const [linkCopiedId, setLinkCopiedId] = useState<number | null>(null);
 
 
   useEffect(() => {
@@ -255,10 +256,13 @@ export function ChecklistsTab({
                   className="text-[10px] sm:text-xs text-[#1d4ed8] bg-[#eff6ff] border border-[#bfdbfe] rounded-lg py-1 px-2 sm:py-1.5 sm:px-3.5 cursor-pointer"
                   onClick={() => {
                     const url = `${window.location.origin}/office-checklist/${cl.id}`;
-                    navigator.clipboard.writeText(url).then(() => alert("リンクをコピーしました: " + url));
+                    navigator.clipboard.writeText(url).then(() => {
+                      setLinkCopiedId(cl.id);
+                      setTimeout(() => setLinkCopiedId((cur) => (cur === cl.id ? null : cur)), 2000);
+                    });
                   }}
                 >
-                  リンクをコピー
+                  {linkCopiedId === cl.id ? "コピーしました" : "リンクをコピー"}
                 </button>
                 <button
                   className="text-[10px] sm:text-xs text-[#4b3d80] bg-[#ede9fe] border border-[#ccc0fa] rounded-lg py-1 px-2 sm:py-1.5 sm:px-3.5 cursor-pointer"
