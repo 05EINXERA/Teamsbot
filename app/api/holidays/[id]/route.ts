@@ -5,6 +5,7 @@ import { getUserContext } from "@/lib/auth-helpers";
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const ctx = await getUserContext(req);
   if (!ctx) return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
+  if (!ctx.isMainAdmin) return NextResponse.json({ error: "権限がありません" }, { status: 403 });
 
   const id = Number((await params).id);
 

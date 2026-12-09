@@ -9,6 +9,7 @@ const ROLES = ["approval", "security", "reminder"] as const;
 export async function GET(req: NextRequest) {
   const ctx = await getUserContext(req);
   if (!ctx) return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
+  if (!ctx.isMainAdmin) return NextResponse.json({ error: "権限がありません" }, { status: 403 });
 
   const [{ data: workspace }, { data: config }, { data: installations }] = await Promise.all([
     supabaseAdmin
