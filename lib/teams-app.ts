@@ -1,6 +1,7 @@
 import { App } from "@microsoft/teams.apps";
 import { stripMentionsText } from "@microsoft/teams.api";
 import { NextAdapter } from "./teams-adapter";
+import { memoizeUntilFailure } from "./memoize-until-failure";
 import { supabaseAdmin } from "./supabase-admin";
 import {
   claimInstallation,
@@ -26,8 +27,6 @@ const CLAIM_CODE_PATTERN = /^[A-HJ-NP-Za-hj-np-z2-9]{8}$/;
 
 const adapter = new NextAdapter();
 
-let appPromise: Promise<App> | null = null;
-
 function buildApp(): Promise<App> {
   // clientId/clientSecret/tenantId are read from CLIENT_ID / CLIENT_SECRET /
   // TENANT_ID when not passed explicitly.
@@ -38,10 +37,8 @@ function buildApp(): Promise<App> {
   return app.initialize().then(() => app);
 }
 
-export function getTeamsApp(): Promise<App> {
-  appPromise ??= buildApp();
-  return appPromise;
-}
+// A failed initialize() is not cached: the next call builds the app again.
+export const getTeamsApp: () => Promise<App> = memoizeUntilFailure(buildApp);
 
 /**
  * The messaging route handler registered by the SDK through our adapter.
