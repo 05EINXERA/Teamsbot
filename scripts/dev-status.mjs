@@ -164,7 +164,8 @@ function check(strict) {
       warn(`${where}: status '${fm.status}' but branch '${fm.branch}' exists - update status`);
     }
     for (const sha of commits) {
-      if (!gitOk(`cat-file -e ${sha}^{commit}`)) { err(`${where}: commit ${sha} not found in git`); continue; }
+      let kind = ""; try { kind = git(`cat-file -t ${sha}`); } catch { /* missing */ }
+      if (kind !== "commit") { err(`${where}: commit ${sha} not found in git`); continue; }
       if (fm.status === "merged" && base && !gitOk(`merge-base --is-ancestor ${sha} ${base}`)) err(`${where}: marked merged but ${sha} is not on ${base}`);
       if (ACTIVE.includes(fm.status) && fm.branch && gitOk(`rev-parse --verify ${fm.branch}`) && !gitOk(`merge-base --is-ancestor ${sha} ${fm.branch}`)) err(`${where}: commit ${sha} not reachable from ${fm.branch}`);
     }
