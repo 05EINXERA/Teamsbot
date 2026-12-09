@@ -7,6 +7,7 @@ import { buildApprovalCard } from "@/lib/teams-cards";
 import { MessageActivity } from "@microsoft/teams.api";
 import { parseSubmission, valueKeysBelongToChecklist } from "@/lib/submit-validation";
 import { escapeSlack } from "@/lib/slack-text";
+import { postWebhook } from "@/lib/webhook-post";
 
 export const runtime = "nodejs";
 
@@ -106,7 +107,12 @@ export async function POST(req: NextRequest) {
       const { error: itemsError } = await supabaseAdmin
         .from("response_items")
         .insert(itemsToInsert);
-      if (itemsError) throw itemsError;
+      if (itemsError) {
+        // Do not leave a response without its items: remove it so the user can resubmit cleanly.
+        const { error: cleanupError } = await supabaseAdmin.from("responses").delete().eq("id", responseId);
+        if (cleanupError) console.error("[checklist] could not remove partial response", responseId, cleanupError.message);
+        throw itemsError;
+      }
     }
 
     // 4. Fetch sections with items
@@ -143,11 +149,16 @@ export async function POST(req: NextRequest) {
         getConversationId(checklist_id, resolvedDeptId, "approval", workspaceId),
         getConversationId(checklist_id, resolvedDeptId, "security", workspaceId),
       ]);
-      const app = await getTeamsApp();
+      // The submission is already saved: a Teams init or send failure must not
+      // turn into a 500 (which invites a duplicate resubmit).
+      let app: Awaited<ReturnType<typeof getTeamsApp>> | null = null;
+      try {
+        app = await getTeamsApp();
+      } catch (err) {
+        console.error("[teams] app init failed:", err);
+      }
 
-      // app.send() throws; the submission is already saved, so a failed post
-      // must not turn into a 500.
-      if (approvalConv) {
+      if (app && approvalConv) {
         try {
           const card = buildApprovalCard({
             responseId, checklistId: checklist_id, submittedBy: submitted_by,
@@ -158,7 +169,7 @@ export async function POST(req: NextRequest) {
           console.error("[teams] approval send failed:", err);
         }
       }
-      if (securityConv) {
+      if (app && securityConv) {
         const text = hasMissing
           ? `${departmentName}の ${submitted_by} が最終退出しました。\n\n${missingItems.join("\n\n")} はチェックしませんでした。\n\nコメント：${reasonText}`
           : `${departmentName}の ${submitted_by} が最終退出しました。\n\nコメント：${reasonText}`;
@@ -240,21 +251,12 @@ export async function POST(req: NextRequest) {
 
     const securityPayload = { text: securityText };
 
-    if (approvalUrl) {
-      await fetch(approvalUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(approvalPayload),
-      });
-    }
-
-    if (securityUrl) {
-      await fetch(securityUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(securityPayload),
-      });
-    }
+    // Each send is independent and never throws: one failing webhook must not
+    // skip the other or fail a submission that is already saved.
+    await Promise.all([
+      approvalUrl ? postWebhook(approvalUrl, approvalPayload) : null,
+      securityUrl ? postWebhook(securityUrl, securityPayload) : null,
+    ]);
 
     return NextResponse.json({ success: true, responseId });
   } catch (err: any) {
