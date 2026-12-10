@@ -44,7 +44,7 @@ export default function AdminDashboardWrapper() {
   }, []);
 
   if (booting) return (
-    <div className="min-h-screen flex items-center justify-center bg-[linear-gradient(135deg,#f5f0fe_0%,#ebe4fc_100%)] font-[system-ui,sans-serif] text-base text-[#8c70e8]">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 text-base text-slate-500">
       読み込み中…
     </div>
   );
@@ -124,16 +124,16 @@ function AdminDashboard({ userCtx }: { userCtx: UserContext }) {
   const activeLabel = visibleTabs.find(t => t.key === tab)?.label ?? "";
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#f5f0fe_0%,#ede8fc_100%)] font-['Inter',system-ui,sans-serif] text-[#1a1035]">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <nav
-        className={`h-17.5 [border-bottom:1.5px_solid_#dfd5fb] flex items-center justify-between sticky top-0 bg-[rgba(250,247,255,0.96)] backdrop-blur-md z-50 shadow-[0_1px_20px_rgba(79,53,190,0.11)] ${isMobile ? "px-3" : "px-10"}`}
+        className={`h-17.5 border-b border-b-slate-200 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-md z-50 shadow-sm ${isMobile ? "px-3" : "px-10"}`}
         ref={menuRef}
       >
 
         {/* ── Left ── */}
         <div className="flex items-center gap-2 sm:gap-5">
-          <div className="font-extrabold text-base sm:text-xl text-[#4f35be] tracking-[-0.03em] flex items-center gap-2">
-            <div className="w-2.5 h-2.5 rounded-full bg-[linear-gradient(135deg,#6d28d9_0%,#a78bfa_100%)]" />
+          <div className="font-extrabold text-base sm:text-xl text-blue-700 tracking-[-0.03em] flex items-center gap-2">
+            <div className="w-2.5 h-2.5 rounded-full bg-blue-700" />
             {userCtx.workspaceName || "管理画面"}
           </div>
 
@@ -146,7 +146,7 @@ function AdminDashboard({ userCtx }: { userCtx: UserContext }) {
           {isMobile && (
             <div className="flex items-center gap-2 relative">
               {/* Current tab name */}
-              <span className="text-xs font-semibold text-[#4f35be] bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)] border border-[#c4b5fd] py-1 px-3 rounded-lg whitespace-nowrap">
+              <span className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-300 py-1 px-3 rounded-lg whitespace-nowrap">
                 {activeLabel}
               </span>
 
@@ -154,16 +154,16 @@ function AdminDashboard({ userCtx }: { userCtx: UserContext }) {
               <button
                 onClick={() => setMenuOpen(o => !o)}
                 aria-label={menuOpen ? "メニューを閉じる" : "メニューを開く"}
-                className={`w-9.5 h-9.5 flex flex-col items-center justify-center gap-1.25 ${menuOpen ? "bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)]" : "bg-[#f5f0ff]"} border border-[#ccc0fa] rounded-lg cursor-pointer p-0 transition-[background] duration-150 shrink-0`}
+                className={`w-9.5 h-9.5 flex flex-col items-center justify-center gap-1.25 ${menuOpen ? "bg-blue-50" : "bg-slate-50"} border border-slate-300 rounded-lg cursor-pointer p-0 transition-[background] duration-150 shrink-0`}
               >
-                <span className={`block w-4 h-0.5 bg-[#4f35be] rounded-sm origin-center transition-transform duration-200 ease-in-out${menuOpen ? " translate-y-1.75 rotate-45" : ""}`} />
-                <span className={`block w-4 h-0.5 bg-[#4f35be] rounded-sm transition-opacity duration-150 ease-in-out${menuOpen ? " opacity-0" : " opacity-100"}`} />
-                <span className={`block w-4 h-0.5 bg-[#4f35be] rounded-sm origin-center transition-transform duration-200 ease-in-out${menuOpen ? " -translate-y-1.75 -rotate-45" : ""}`} />
+                <span className={`block w-4 h-0.5 bg-blue-700 rounded-sm origin-center transition-transform duration-200 ease-in-out${menuOpen ? " translate-y-1.75 rotate-45" : ""}`} />
+                <span className={`block w-4 h-0.5 bg-blue-700 rounded-sm transition-opacity duration-150 ease-in-out${menuOpen ? " opacity-0" : " opacity-100"}`} />
+                <span className={`block w-4 h-0.5 bg-blue-700 rounded-sm origin-center transition-transform duration-200 ease-in-out${menuOpen ? " -translate-y-1.75 -rotate-45" : ""}`} />
               </button>
 
               {/* Dropdown */}
               {menuOpen && (
-                <div className="absolute top-[calc(100%+12px)] left-0 min-w-55 bg-[rgba(250,247,255,0.98)] backdrop-blur-lg border-[1.5px] border-[#dfd5fb] rounded-[14px] shadow-[0_8px_32px_rgba(79,53,190,0.14)] overflow-hidden z-100 animate-[fadeSlideDown_0.15s_ease]">
+                <div className="absolute top-[calc(100%+12px)] left-0 min-w-55 bg-white/95 backdrop-blur-lg border border-slate-200 rounded-lg shadow-lg overflow-hidden z-100 animate-[fadeSlideDown_0.15s_ease]">
                   <style>{`
                     @keyframes fadeSlideDown {
                       from { opacity: 0; transform: translateY(-6px); }
@@ -175,26 +175,26 @@ function AdminDashboard({ userCtx }: { userCtx: UserContext }) {
                     <button
                       key={t.key}
                       onClick={() => handleTabSelect(t.key)}
-                      className={`w-full flex items-center gap-2.5 py-3.25 px-4.5 ${tab === t.key ? "bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)]" : "bg-transparent hover:bg-[#f5f0ff]"} border-none ${i > 0 ? "[border-top:1px_solid_#ede9fe]" : ""} cursor-pointer text-left font-[inherit] transition-[background] duration-120`}
+                      className={`w-full flex items-center gap-2.5 py-3.25 px-4.5 ${tab === t.key ? "bg-blue-50" : "bg-transparent hover:bg-slate-50"} border-none ${i > 0 ? "border-t border-t-slate-100" : ""} cursor-pointer text-left font-[inherit] transition-[background] duration-120`}
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-120 ${tab === t.key ? "bg-[#7F77DD]" : "bg-[#ccc0fa]"}`} />
-                      <span className={`text-sm flex-1 ${tab === t.key ? "font-bold text-[#4f35be]" : "font-normal text-[#7a6aaa]"}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-120 ${tab === t.key ? "bg-blue-600" : "bg-slate-300"}`} />
+                      <span className={`text-sm flex-1 ${tab === t.key ? "font-bold text-blue-700" : "font-normal text-slate-500"}`}>
                         {t.label}
                       </span>
                       {tab === t.key && (
-                        <span className="text-xs text-[#a78bfa]">✓</span>
+                        <span className="text-xs text-blue-600">✓</span>
                       )}
                     </button>
                   ))}
 
                   {/* Sign out + email footer inside dropdown */}
-                  <div className="[border-top:1.5px_solid_#dfd5fb] py-3 px-4.5 bg-[#faf8ff]">
-                    <div className="text-xs text-[#9688c0] mb-2.5 break-all">
+                  <div className="border-t border-t-slate-200 py-3 px-4.5 bg-slate-50">
+                    <div className="text-xs text-slate-500 mb-2.5 break-all">
                       {userCtx.email}
                     </div>
                     <button
                       onClick={handleSignOut}
-                      className="w-full text-xs font-semibold text-[#6a5d8e] bg-[#ede9fe] border border-[#ccc0fa] rounded-lg py-2 cursor-pointer font-[inherit]"
+                      className="w-full text-xs font-semibold text-slate-600 bg-slate-100 border border-slate-300 rounded-lg py-2 cursor-pointer font-[inherit]"
                     >
                       ログアウト
                     </button>
@@ -209,12 +209,12 @@ function AdminDashboard({ userCtx }: { userCtx: UserContext }) {
         {!isMobile ? (
           // Desktop: email + badge + sign out
           <div className="flex items-center gap-4">
-            <span className="text-xs text-[#7a6aaa] font-medium">{userCtx.email}</span>
-            <span className={`text-xs font-bold py-1 px-3 rounded-full whitespace-nowrap ${isMainAdmin ? "bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)] text-[#4f35be] border border-[#c4b5fd]" : "bg-[linear-gradient(135deg,#fef9c3_0%,#fde68a_100%)] text-[#92400e] border border-[#fbbf24]"}`}>
+            <span className="text-xs text-slate-500 font-medium">{userCtx.email}</span>
+            <span className={`text-xs font-bold py-1 px-3 rounded-full whitespace-nowrap ${isMainAdmin ? "bg-blue-50 text-blue-700 border border-blue-300" : "bg-amber-50 text-[#92400e] border border-[#fbbf24]"}`}>
               {isMainAdmin ? "メイン管理者" : "サブ管理者"}
             </span>
             <button
-              className="text-xs text-[#6a5d8e] bg-[#ede9fe] border border-[#ccc0fa] rounded-lg py-1.5 px-4 cursor-pointer whitespace-nowrap font-[inherit]"
+              className="text-xs text-slate-600 bg-slate-100 border border-slate-300 rounded-lg py-1.5 px-4 cursor-pointer whitespace-nowrap font-[inherit]"
               onClick={handleSignOut}
             >
               ログアウト
@@ -222,7 +222,7 @@ function AdminDashboard({ userCtx }: { userCtx: UserContext }) {
           </div>
         ) : (
           // Mobile: role badge only (email + logout moved to dropdown)
-          <span className={`text-xs font-bold py-1 px-3 rounded-full whitespace-nowrap ${isMainAdmin ? "bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)] text-[#4f35be] border border-[#c4b5fd]" : "bg-[linear-gradient(135deg,#fef9c3_0%,#fde68a_100%)] text-[#92400e] border border-[#fbbf24]"}`}>
+          <span className={`text-xs font-bold py-1 px-3 rounded-full whitespace-nowrap ${isMainAdmin ? "bg-blue-50 text-blue-700 border border-blue-300" : "bg-amber-50 text-[#92400e] border border-[#fbbf24]"}`}>
             {isMainAdmin ? "メイン管理者" : "サブ管理者"}
           </span>
         )}
@@ -261,7 +261,7 @@ function TabNav({
         <button
           key={t.key}
           onClick={() => setTab(t.key)}
-          className={`text-sm border-none cursor-pointer py-1.75 px-3.75 rounded-lg transition-all duration-150 ease-in-out font-[inherit] ${tab === t.key ? "font-bold text-[#4f35be] bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)]" : "font-normal text-[#7a6aaa] bg-transparent"}`}
+          className={`text-sm border-none cursor-pointer py-1.75 px-3.75 rounded-lg transition-all duration-150 ease-in-out font-[inherit] ${tab === t.key ? "font-bold text-blue-700 bg-blue-50" : "font-normal text-slate-500 bg-transparent"}`}
         >
           {t.label}
         </button>

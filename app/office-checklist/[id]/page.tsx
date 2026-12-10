@@ -36,23 +36,23 @@ function CustomSelect({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen(v => !v)}
-        className={`w-full border-[1.5px] ${open ? "border-[#a78bfa]" : disabled ? "border-[#dfd5fb]" : "border-[#ccc0fa]"} rounded-[10px] py-3 pr-9.5 pl-3.75 text-base ${selected ? "text-[#1a1035]" : disabled ? "text-[#a696f2]" : "text-[#6b7280]"} outline-none bg-[#faf9ff] font-[inherit] ${disabled ? "cursor-not-allowed" : "cursor-pointer"} text-left flex items-center justify-between transition-[border-color] duration-150`}
+        className={`w-full border ${open ? "border-blue-600" : disabled ? "border-slate-200" : "border-slate-300"} rounded-md py-3 pr-9.5 pl-3.75 text-base ${selected ? "text-slate-900" : disabled ? "text-slate-400" : "text-slate-500"} outline-none bg-slate-50 font-[inherit] ${disabled ? "cursor-not-allowed" : "cursor-pointer"} text-left flex items-center justify-between transition-[border-color] duration-150`}
       >
         <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
           {selected ? selected.label : placeholder}
         </span>
-        <span className={`absolute right-3.5 top-1/2 -translate-y-1/2 ${open ? "rotate-180" : "rotate-0"} transition-transform duration-200 text-[#a78bfa] text-xs pointer-events-none`}>▼</span>
+        <span className={`absolute right-3.5 top-1/2 -translate-y-1/2 ${open ? "rotate-180" : "rotate-0"} transition-transform duration-200 text-blue-600 text-xs pointer-events-none`}>▼</span>
       </button>
 
       {open && (
-        <div className="absolute top-[calc(100%+6px)] left-0 right-0 z-100 bg-white border-[1.5px] border-[#ccc0fa] rounded-xl shadow-[0_8px_32px_rgba(79,53,190,0.18)] max-h-60 overflow-y-auto">
+        <div className="absolute top-[calc(100%+6px)] left-0 right-0 z-100 bg-white border border-slate-300 rounded-xl shadow-lg max-h-60 overflow-y-auto">
           {options.length === 0 ? (
-            <div className="py-3.25 px-4.5 text-sm text-[#a696f2] italic">ユーザーが見つかりません</div>
+            <div className="py-3.25 px-4.5 text-sm text-slate-400 italic">ユーザーが見つかりません</div>
           ) : options.map(opt => (
             <div
               key={opt.value}
               onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`py-3.25 px-4.5 text-sm cursor-pointer transition-[background] duration-120 ${opt.value === value ? "bg-[linear-gradient(90deg,#6d28d9,#a78bfa)] text-white font-semibold" : "bg-transparent hover:bg-[#f5f0fe] text-[#1a1035] font-normal"}`}
+              className={`py-3.25 px-4.5 text-sm cursor-pointer transition-[background] duration-120 ${opt.value === value ? "bg-blue-700 text-white font-semibold" : "bg-transparent hover:bg-slate-50 text-slate-900 font-normal"}`}
             >
               {opt.label}
             </div>
@@ -276,20 +276,20 @@ export default function ChecklistPage() {
   };
 
   // ── Shared class strings ───────────────────────────────────────────────────
-  const rootCls   = "min-h-screen bg-[linear-gradient(160deg,#f5f0fe_0%,#e8e0fc_50%,#f8f0ff_100%)] [font-family:'Inter',system-ui,sans-serif] text-[#1a1035]";
-  const headerCls = "[border-bottom:1.5px_solid_#dfd5fb] py-4.5 px-4 sm:px-8 flex items-center gap-2.5 bg-[rgba(250,247,255,0.92)] backdrop-blur-[10px]";
+  const rootCls   = "min-h-screen bg-slate-50 text-slate-900";
+  const headerCls = "border-b border-b-slate-200 py-4.5 px-4 sm:px-8 flex items-center gap-2.5 bg-white/95 backdrop-blur-[10px]";
   const mainCls   = "max-w-155 mx-auto py-8 sm:py-13 px-4 sm:px-6";
-  const inputCls  = "w-full border-[1.5px] border-[#ccc0fa] focus:border-[#a78bfa] rounded-[10px] py-2.75 px-3.5 text-base text-[#1a1035] outline-none bg-[#faf9ff] font-[inherit] box-border transition-[border-color] duration-150";
+  const inputCls  = "w-full border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 rounded-md py-2.75 px-3.5 text-base text-slate-900 outline-none bg-slate-50 font-[inherit] box-border transition-[border-color] duration-150";
 
   // ── Loading / error ────────────────────────────────────────────────────────
   if (loading) return (
     <div className={rootCls}>
-      <div className="flex items-center justify-center min-h-[60vh] text-base text-[#8c70e8]">読み込み中…</div>
+      <div className="flex items-center justify-center min-h-[60vh] text-base text-slate-500">読み込み中…</div>
     </div>
   );
   if (error || !checklist) return (
     <div className={rootCls}>
-      <div className="flex items-center justify-center min-h-[60vh] text-base text-[#8c70e8]">チェックリストが見つかりません。</div>
+      <div className="flex items-center justify-center min-h-[60vh] text-base text-slate-500">チェックリストが見つかりません。</div>
     </div>
   );
 
@@ -299,19 +299,19 @@ export default function ChecklistPage() {
   if (submitted) return (
     <div className={rootCls}>
       <div className={headerCls}>
-        <div className="w-2.5 h-2.5 rounded-full bg-[linear-gradient(135deg,#6d28d9_0%,#a78bfa_100%)]" />
-        <span className="text-lg font-extrabold text-[#4f35be] tracking-[-0.03em]">オフィス管理者</span>
+        <div className="w-2.5 h-2.5 rounded-full bg-blue-700" />
+        <span className="text-lg font-extrabold text-blue-700 tracking-[-0.03em]">オフィス管理者</span>
       </div>
       <div className={mainCls}>
         <div className="text-center py-20">
-          <div className="w-17 h-17 rounded-full bg-[linear-gradient(135deg,#7c3aed_0%,#a78bfa_100%)] flex items-center justify-center text-3xl mx-auto mb-7 text-white">✓</div>
-          <div className="text-xl sm:text-2xl font-bold text-[#1a1035] mb-3">送信が完了しました</div>
-          <p className="text-sm text-[#6a5d8e] leading-[1.8] mb-10">
+          <div className="w-17 h-17 rounded-full bg-blue-700 flex items-center justify-center text-3xl mx-auto mb-7 text-white">✓</div>
+          <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-3">送信が完了しました</div>
+          <p className="text-sm text-slate-600 leading-[1.8] mb-10">
             回答が記録されました。<br />
-            <strong className="text-[#4f35be]">{submittedBy}</strong>さん、ありがとうございました。
+            <strong className="text-blue-700">{submittedBy}</strong>さん、ありがとうございました。
           </p>
           <button
-            className="text-sm text-[#4b3d80] bg-[#ede9fe] border-[1.5px] border-[#ccc0fa] rounded-[10px] py-3 px-6.5 cursor-pointer font-[inherit]"
+            className="text-sm text-slate-700 bg-slate-100 border border-slate-300 rounded-md py-3 px-6.5 cursor-pointer font-[inherit]"
             onClick={handleReset}
           >
             別の回答を送信する
@@ -325,7 +325,7 @@ export default function ChecklistPage() {
   const renderUserSelector = () => (
     <div>
       {loadingUsers ? (
-        <div className="text-sm text-[#a696f2] py-2">ユーザーを読み込み中…</div>
+        <div className="text-sm text-slate-400 py-2">ユーザーを読み込み中…</div>
       ) : (
         <>
           <CustomSelect
@@ -339,14 +339,14 @@ export default function ChecklistPage() {
           <div className="mt-2.5 flex items-center gap-2.5">
             <button
               className={isOther
-                ? "mt-2.75 text-sm text-white bg-[linear-gradient(135deg,#7c3aed_0%,#6d28d9_100%)] border-[1.5px] border-[#7c3aed] rounded-lg py-2 px-4 cursor-pointer font-[inherit]"
-                : "mt-2.75 text-sm text-[#6d28d9] bg-[#ede9fe] border-[1.5px] border-[#ccc0fa] rounded-lg py-2 px-4 cursor-pointer font-[inherit]"
+                ? "mt-2.75 text-sm text-white bg-blue-700 hover:bg-blue-800 border border-blue-700 rounded-lg py-2 px-4 cursor-pointer font-[inherit]"
+                : "mt-2.75 text-sm text-blue-700 bg-slate-100 border border-slate-300 rounded-lg py-2 px-4 cursor-pointer font-[inherit]"
               }
               onClick={() => { setIsOther(v => !v); setSelectedUserId(""); setOtherName(""); }}
             >
               {isOther ? "✓ その他" : "その他"}
             </button>
-            {isOther && <span className="text-sm text-[#7a6aaa]">以下にお名前を入力してください</span>}
+            {isOther && <span className="text-sm text-slate-500">以下にお名前を入力してください</span>}
           </div>
 
           {isOther && (
@@ -369,13 +369,13 @@ export default function ChecklistPage() {
     <>
       {total > 0 && (
         <div className="mb-9">
-          <div className="flex justify-between text-xs text-[#7a6aaa] mb-2.25 font-medium">
+          <div className="flex justify-between text-xs text-slate-500 mb-2.25 font-medium">
             <span>進捗</span>
-            <span className="text-[#6d28d9] font-bold">{checked}/{total} 完了</span>
+            <span className="text-blue-700 font-bold">{checked}/{total} 完了</span>
           </div>
-          <div className="h-1.75 bg-[#dfd5fb] rounded-full overflow-hidden">
+          <div className="h-1.75 bg-slate-200 rounded-full overflow-hidden">
             <div
-              className="h-full bg-[linear-gradient(90deg,#7c3aed_0%,#a78bfa_100%)] rounded-full transition-[width] duration-300"
+              className="h-full bg-blue-700 rounded-full transition-[width] duration-300"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -385,26 +385,26 @@ export default function ChecklistPage() {
       {sections.map(sec => {
         const tasks = [...sec.checklist_items].sort((a, b) => a.order_index - b.order_index);
         return (
-          <div key={sec.id} className="border-[1.5px] border-[#dfd5fb] rounded-[14px] overflow-hidden mb-3.25 bg-white shadow-[0_2px_14px_rgba(79,53,190,0.09)]">
-            <div className="text-sm font-bold text-[#6d28d9] py-3.25 px-5.5 [border-bottom:1.5px_solid_#ede9fe] bg-[linear-gradient(135deg,#f5f0fe_0%,#ede9fe_100%)]">{sec.title}</div>
+          <div key={sec.id} className="border border-slate-200 rounded-lg overflow-hidden mb-3.25 bg-white shadow-sm">
+            <div className="text-sm font-bold text-blue-700 py-3.25 px-5.5 border-b border-b-slate-100 bg-slate-50">{sec.title}</div>
             {tasks.map((item, idx) => {
               const isLast  = idx === tasks.length - 1;
               const isDone  = item.type === "checkbox" && values[item.id] === "true";
               return (
-                <div key={item.id} className={`flex items-start gap-3 py-4 px-5.5${!isLast ? " [border-bottom:1.5px_solid_#f5f0fe]" : ""}`}>
+                <div key={item.id} className={`flex items-start gap-3 py-4 px-5.5${!isLast ? " border-b border-b-slate-100" : ""}`}>
                   {item.type === "checkbox" ? (
                     <>
                       <input
                         type="checkbox"
-                        className="w-4.25 h-4.25 mt-0.5 shrink-0 cursor-pointer accent-[#7c3aed]"
+                        className="w-4.25 h-4.25 mt-0.5 shrink-0 cursor-pointer accent-blue-700"
                         checked={values[item.id] === "true"}
                         onChange={() => toggleCheck(item.id)}
                       />
-                      <span className={isDone ? "text-base text-[#b09af8] leading-[1.55] flex-1 line-through" : "text-base text-[#1a1035] leading-[1.55] flex-1"}>{item.label}</span>
+                      <span className={isDone ? "text-base text-slate-400 leading-[1.55] flex-1 line-through" : "text-base text-slate-900 leading-[1.55] flex-1"}>{item.label}</span>
                     </>
                   ) : item.type === "text" ? (
                     <div className="flex-1">
-                      <div className="text-base text-[#1a1035] leading-[1.55] mb-2">
+                      <div className="text-base text-slate-900 leading-[1.55] mb-2">
                         {item.label}{item.required && <span className="text-[#dc2626] text-xs ml-0.75">*</span>}
                       </div>
                       <input
@@ -417,7 +417,7 @@ export default function ChecklistPage() {
                     </div>
                   ) : (
                     <div className="flex-1">
-                      <div className="text-base text-[#1a1035] leading-[1.55] mb-2">
+                      <div className="text-base text-slate-900 leading-[1.55] mb-2">
                         {item.label}{item.required && <span className="text-[#dc2626] text-xs ml-0.75">*</span>}
                       </div>
                       <textarea
@@ -435,8 +435,8 @@ export default function ChecklistPage() {
         );
       })}
 
-      <div className="border-[1.5px] border-[#dfd5fb] rounded-[14px] p-6 mb-3.25 bg-white shadow-[0_2px_14px_rgba(79,53,190,0.09)]">
-        <label className="text-sm font-semibold text-[#4b3d80] mb-2.75 block">完了できなかったタスクの理由及びコメントを入力してください</label>
+      <div className="border border-slate-200 rounded-lg p-6 mb-3.25 bg-white shadow-sm">
+        <label className="text-sm font-semibold text-slate-700 mb-2.75 block">完了できなかったタスクの理由及びコメントを入力してください</label>
         <textarea
           className={`${inputCls} resize-none min-h-20`}
           placeholder="送信理由を入力してください"
@@ -446,7 +446,7 @@ export default function ChecklistPage() {
       </div>
 
       <button
-        className={`w-full ${submitting ? "bg-[#ddd6fe] text-[#a894f0] cursor-not-allowed" : "bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] text-white cursor-pointer shadow-[0_4px_18px_rgba(109,40,217,0.38)] transition-opacity duration-150"} border-none rounded-xl py-4 text-base font-bold font-[inherit]`}
+        className={`w-full ${submitting ? "bg-slate-200 text-slate-400 cursor-not-allowed" : "bg-blue-700 text-white cursor-pointer shadow-sm transition-opacity duration-150"} border-none rounded-xl py-4 text-base font-bold font-[inherit]`}
         onClick={handleSubmit}
         disabled={submitting}
       >
@@ -462,22 +462,22 @@ export default function ChecklistPage() {
   // ── Incomplete-task confirmation modal ─────────────────────────────────────
   const renderConfirmModal = () => confirmModal && (
     <div className="fixed inset-0 z-1000 bg-black/40 backdrop-blur-sm flex items-center justify-center p-6">
-      <div className="bg-white rounded-[18px] py-6 sm:py-8 px-4 sm:px-7 max-w-120 w-full shadow-[0_20px_60px_rgba(79,53,190,0.28)] border-[1.5px] border-[#dfd5fb]">
-        <div className="text-lg sm:text-xl font-bold text-[#1a1035] mb-2">
+      <div className="bg-white rounded-xl py-6 sm:py-8 px-4 sm:px-7 max-w-120 w-full shadow-lg border border-slate-200">
+        <div className="text-lg sm:text-xl font-bold text-slate-900 mb-2">
           未完了のタスクがあります
         </div>
-        <div className="text-sm text-[#6a5d8e] mb-4.5">
+        <div className="text-sm text-slate-600 mb-4.5">
           以下の項目がまだチェックされていません。このまま送信しますか？
         </div>
 
-        <div className="bg-[#faf9ff] border-[1.5px] border-[#ede9fe] rounded-xl py-1 max-h-55 overflow-y-auto mb-6">
+        <div className="bg-slate-50 border border-slate-100 rounded-xl py-1 max-h-55 overflow-y-auto mb-6">
           {confirmModal.map((label, i) => (
             <div
               key={i}
-              className={`flex items-start gap-2.5 py-2.75 px-4${i < confirmModal.length - 1 ? " border-b border-b-[#ede9fe]" : ""}`}
+              className={`flex items-start gap-2.5 py-2.75 px-4${i < confirmModal.length - 1 ? " border-b border-b-slate-100" : ""}`}
             >
-              <span className="shrink-0 w-5 h-5 rounded-[5px] border-2 border-[#ccc0fa] mt-px flex items-center justify-center bg-[#ede9fe]" />
-              <span className="text-sm text-[#4b3d80] leading-normal">{label}</span>
+              <span className="shrink-0 w-5 h-5 rounded-[5px] border-2 border-slate-300 mt-px flex items-center justify-center bg-slate-100" />
+              <span className="text-sm text-slate-700 leading-normal">{label}</span>
             </div>
           ))}
         </div>
@@ -485,13 +485,13 @@ export default function ChecklistPage() {
         <div className="flex gap-2.5">
           <button
             onClick={() => setConfirmModal(null)}
-            className="flex-1 py-3.25 rounded-[10px] text-sm font-semibold bg-[#ede9fe] text-[#6d28d9] border-[1.5px] border-[#ccc0fa] cursor-pointer font-[inherit]"
+            className="flex-1 py-3.25 rounded-md text-sm font-semibold bg-slate-100 text-blue-700 border border-slate-300 cursor-pointer font-[inherit]"
           >
             戻る
           </button>
           <button
             onClick={doSubmit}
-            className="flex-1 py-3.25 rounded-[10px] text-sm font-bold bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] text-white border-none cursor-pointer font-[inherit] shadow-[0_4px_14px_rgba(109,40,217,0.35)]"
+            className="flex-1 py-3.25 rounded-md text-sm font-bold bg-blue-700 text-white border-none cursor-pointer font-[inherit] shadow-sm"
           >
             このまま送信
           </button>
@@ -508,24 +508,24 @@ export default function ChecklistPage() {
       <div className={rootCls}>
         {renderConfirmModal()}
         <div className={headerCls}>
-          <div className="w-2.5 h-2.5 rounded-full bg-[linear-gradient(135deg,#6d28d9_0%,#a78bfa_100%)]" />
-          <span className="text-lg font-extrabold text-[#4f35be] tracking-[-0.03em]">オフィス管理者</span>
+          <div className="w-2.5 h-2.5 rounded-full bg-blue-700" />
+          <span className="text-lg font-extrabold text-blue-700 tracking-[-0.03em]">オフィス管理者</span>
         </div>
         <div className={mainCls}>
-          <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-[#1a1035] mb-7">{checklist.title}</div>
+          <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-slate-900 mb-7">{checklist.title}</div>
 
           {/* Read-only dept chip */}
           {deptName && (
             <div className="mb-5">
-              <span className="inline-flex items-center gap-1.5 bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)] border border-[#ccc0fa] rounded-[10px] py-1.75 px-4 text-sm text-[#4b3d80] font-medium mb-5.5">
-                <span className="text-[#a78bfa]">部署</span> {deptName}
+              <span className="inline-flex items-center gap-1.5 bg-blue-50 border border-slate-300 rounded-md py-1.75 px-4 text-sm text-slate-700 font-medium mb-5.5">
+                <span className="text-blue-600">部署</span> {deptName}
               </span>
             </div>
           )}
 
           {/* Inline user selector */}
-          <div className="border-[1.5px] border-[#dfd5fb] rounded-[14px] py-5 px-6 mb-5.5 bg-white shadow-[0_2px_14px_rgba(79,53,190,0.09)]">
-            <label className="text-sm font-semibold text-[#4b3d80] mb-3 block">名前 <span className="text-[#dc2626]">*</span></label>
+          <div className="border border-slate-200 rounded-lg py-5 px-6 mb-5.5 bg-white shadow-sm">
+            <label className="text-sm font-semibold text-slate-700 mb-3 block">名前 <span className="text-[#dc2626]">*</span></label>
             {renderUserSelector()}
           </div>
 
@@ -543,16 +543,16 @@ export default function ChecklistPage() {
     <div className={rootCls}>
       {renderConfirmModal()}
       <div className={headerCls}>
-        <div className="w-2.5 h-2.5 rounded-full bg-[linear-gradient(135deg,#6d28d9_0%,#a78bfa_100%)]" />
-        <span className="text-lg font-extrabold text-[#4f35be] tracking-[-0.03em]">オフィス管理者</span>
+        <div className="w-2.5 h-2.5 rounded-full bg-blue-700" />
+        <span className="text-lg font-extrabold text-blue-700 tracking-[-0.03em]">オフィス管理者</span>
       </div>
       <div className={mainCls}>
-        <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-[#1a1035] mb-7">{checklist.title}</div>
+        <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-slate-900 mb-7">{checklist.title}</div>
 
         {/* ── Step 1: Department ── */}
         {largeStep === "department" && (
-          <div className="border-[1.5px] border-[#dfd5fb] rounded-2xl p-6 mb-4.5 bg-white shadow-[0_4px_22px_rgba(79,53,190,0.10)]">
-            <label className="text-sm font-semibold text-[#4b3d80] mb-3 block">部署 <span className="text-[#dc2626]">*</span></label>
+          <div className="border border-slate-200 rounded-lg p-6 mb-4.5 bg-white shadow-sm">
+            <label className="text-sm font-semibold text-slate-700 mb-3 block">部署 <span className="text-[#dc2626]">*</span></label>
             <CustomSelect
               options={departments.map(d => ({ value: String(d.id), label: d.name }))}
               value={selectedDeptId}
@@ -560,7 +560,7 @@ export default function ChecklistPage() {
               placeholder="部署を選択してください"
             />
             <button
-              className="w-full bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] text-white border-none rounded-xl py-3.75 text-base font-bold cursor-pointer font-[inherit] mt-3.5 shadow-[0_3px_14px_rgba(109,40,217,0.33)]"
+              className="w-full bg-blue-700 text-white border-none rounded-xl py-3.75 text-base font-bold cursor-pointer font-[inherit] mt-3.5 shadow-sm"
               onClick={handleDeptContinue}
             >
               次へ
@@ -570,17 +570,17 @@ export default function ChecklistPage() {
 
         {/* ── Step 2: User ── */}
         {largeStep === "user" && (
-          <div className="border-[1.5px] border-[#dfd5fb] rounded-2xl p-6 mb-4.5 bg-white shadow-[0_4px_22px_rgba(79,53,190,0.10)]">
+          <div className="border border-slate-200 rounded-lg p-6 mb-4.5 bg-white shadow-sm">
             <button
-              className="text-sm text-[#6a5d8e] bg-transparent border-none cursor-pointer font-[inherit] py-2 inline-block mb-4.5"
+              className="text-sm text-slate-600 bg-transparent border-none cursor-pointer font-[inherit] py-2 inline-block mb-4.5"
               onClick={() => setLargeStep("department")}
             >
               ← {deptName}
             </button>
-            <label className="text-sm font-semibold text-[#4b3d80] mb-3 block">名前 <span className="text-[#dc2626]">*</span></label>
+            <label className="text-sm font-semibold text-slate-700 mb-3 block">名前 <span className="text-[#dc2626]">*</span></label>
             {renderUserSelector()}
             <button
-              className="w-full bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] text-white border-none rounded-xl py-3.75 text-base font-bold cursor-pointer font-[inherit] mt-3.5 shadow-[0_3px_14px_rgba(109,40,217,0.33)]"
+              className="w-full bg-blue-700 text-white border-none rounded-xl py-3.75 text-base font-bold cursor-pointer font-[inherit] mt-3.5 shadow-sm"
               onClick={handleUserContinue}
             >
               次へ
@@ -592,14 +592,14 @@ export default function ChecklistPage() {
         {largeStep === "form" && (
           <>
             <div className="mb-6 flex gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)] border border-[#ccc0fa] rounded-[10px] py-1.75 px-4 text-sm text-[#4b3d80] font-medium">
-                <span className="text-[#a78bfa]">部署</span> {deptName}
+              <span className="inline-flex items-center gap-1.5 bg-blue-50 border border-slate-300 rounded-md py-1.75 px-4 text-sm text-slate-700 font-medium">
+                <span className="text-blue-600">部署</span> {deptName}
               </span>
-              <span className="inline-flex items-center gap-1.5 bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)] border border-[#ccc0fa] rounded-[10px] py-1.75 px-4 text-sm text-[#4b3d80] font-medium">
-                <span className="text-[#a78bfa]">ユーザー</span> {userName}
+              <span className="inline-flex items-center gap-1.5 bg-blue-50 border border-slate-300 rounded-md py-1.75 px-4 text-sm text-slate-700 font-medium">
+                <span className="text-blue-600">ユーザー</span> {userName}
               </span>
               <button
-                className="text-sm text-[#6a5d8e] bg-transparent border-none cursor-pointer font-[inherit] py-2 inline-block m-0 self-center"
+                className="text-sm text-slate-600 bg-transparent border-none cursor-pointer font-[inherit] py-2 inline-block m-0 self-center"
                 onClick={() => setLargeStep("user")}
               >
                 変更

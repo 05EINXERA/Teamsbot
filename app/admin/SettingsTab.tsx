@@ -43,7 +43,7 @@ function SlackSection({ workspaceSlug }: { workspaceSlug: string }) {
 
   const botConnected = !!fields.bot_token;
 
-  if (loading) return <div className="py-6 text-center text-sm text-[#c4b5fd]">読み込み中…</div>;
+  if (loading) return <div className="py-6 text-center text-sm text-slate-400">読み込み中…</div>;
 
   return (
     <div>
@@ -115,14 +115,14 @@ function ChecklistSlackSection({ workspaceSlug }: { workspaceSlug: string }) {
 
   const modalChecklist = checklists.find(c => c.id === slackConfigChecklistId) ?? null;
 
-  if (loading) return <div className="py-6 text-center text-sm text-[#c4b5fd]">読み込み中…</div>;
+  if (loading) return <div className="py-6 text-center text-sm text-slate-400">読み込み中…</div>;
 
   return (
     <div>
-      <div className="text-xs font-bold text-[#3e249e] uppercase tracking-[0.12em] mb-1.5">
+      <div className="text-xs font-bold text-blue-900 uppercase tracking-[0.12em] mb-1.5">
         チェックリスト別Slack連携
       </div>
-      <div className="text-xs text-[#9688c0] mb-6">
+      <div className="text-xs text-slate-500 mb-6">
         特定のチェックリストに専用のSlackチャンネルを接続できます。設定すると、部署・ワークスペースの設定より優先されます。
       </div>
 
@@ -133,17 +133,17 @@ function ChecklistSlackSection({ workspaceSlug }: { workspaceSlug: string }) {
       )}
 
       {checklists.length === 0 ? (
-        <div className="text-sm text-[#a696f2] py-5.5 text-center">チェックリストがまだありません。</div>
+        <div className="text-sm text-slate-400 py-5.5 text-center">チェックリストがまだありません。</div>
       ) : (
         <div className="space-y-2">
           {checklists.map(cl => (
             <div
               key={cl.id}
-              className="flex items-center justify-between gap-2 sm:gap-4 py-3 sm:py-3.5 px-3 sm:px-4 rounded-xl border-[1.5px] border-[#ede9fe] bg-[#faf9ff]"
+              className="flex items-center justify-between gap-2 sm:gap-4 py-3 sm:py-3.5 px-3 sm:px-4 rounded-xl border border-slate-100 bg-slate-50"
             >
-              <div className="text-sm font-semibold text-[#1a1035] truncate">{cl.title}</div>
+              <div className="text-sm font-semibold text-slate-900 truncate">{cl.title}</div>
               <button
-                className={`shrink-0 text-[10px] sm:text-xs rounded-lg py-1 px-2 sm:py-1.25 sm:px-3 cursor-pointer border font-semibold ${cl.checklist_slack_configs?.bot_token ? "text-[#059669] bg-[#ecfdf5] border-[#6ee7b7]" : "text-[#4a5568] bg-[#f8fafc] border-[#cbd5e1]"}`}
+                className={`shrink-0 text-[10px] sm:text-xs rounded-lg py-1 px-2 sm:py-1.25 sm:px-3 cursor-pointer border font-semibold ${cl.checklist_slack_configs?.bot_token ? "text-[#059669] bg-[#ecfdf5] border-[#6ee7b7]" : "text-slate-600 bg-[#f8fafc] border-[#cbd5e1]"}`}
                 onClick={() => setSlackConfigChecklistId(cl.id)}
               >
                 Slack
@@ -158,15 +158,15 @@ function ChecklistSlackSection({ workspaceSlug }: { workspaceSlug: string }) {
           className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={e => { if (e.target === e.currentTarget) setSlackConfigChecklistId(null); }}
         >
-          <div className="bg-white rounded-2xl border-[1.5px] border-[#dfd5fb] shadow-[0_8px_40px_rgba(79,53,190,0.18)] w-full max-w-lg p-6 sm:p-8 relative">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-lg w-full max-w-lg p-6 sm:p-8 relative">
             <button
-              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center text-[#a696f2] hover:text-[#6a5d8e] hover:bg-[#f5f0ff] rounded-lg bg-transparent border-none cursor-pointer text-base transition-colors duration-120"
+              className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg bg-transparent border-none cursor-pointer text-base transition-colors duration-120"
               onClick={() => setSlackConfigChecklistId(null)}
             >
               ✕
             </button>
 
-            <div className="text-lg font-bold text-[#1a1035] pr-8 mb-4">{modalChecklist.title}</div>
+            <div className="text-lg font-bold text-slate-900 pr-8 mb-4">{modalChecklist.title}</div>
 
             <SlackConnectPanel
               connectedMap={modalChecklist.checklist_slack_configs ?? {}}
@@ -263,12 +263,12 @@ function HolidaysSection() {
     return `${year}年${parseInt(month, 10)}月`;
   };
 
-  if (loading) return <div className="py-6 text-center text-sm text-[#c4b5fd]">読み込み中…</div>;
+  if (loading) return <div className="py-6 text-center text-sm text-slate-400">読み込み中…</div>;
 
   return (
     <div>
-      <div className="text-xs font-bold text-[#3e249e] uppercase tracking-[0.12em] mb-1.5">休日設定</div>
-      <div className="text-xs text-[#9688c0] mb-6">
+      <div className="text-xs font-bold text-blue-900 uppercase tracking-[0.12em] mb-1.5">休日設定</div>
+      <div className="text-xs text-slate-500 mb-6">
         登録した日付は、毎日のリマインダーcronでスキップされます。
       </div>
 
@@ -283,17 +283,17 @@ function HolidaysSection() {
         </div>
       )}
 
-      <div className="mb-2 text-xs text-[#7c6fa0]">休日を追加（1行に1日付、YYYY-MM-DD形式）：</div>
+      <div className="mb-2 text-xs text-slate-500">休日を追加（1行に1日付、YYYY-MM-DD形式）：</div>
       <div className="flex gap-2 mb-5">
         <textarea
-          className="flex-1 border-[1.5px] border-[#ccc0fa] focus:border-[#a78bfa] rounded-[10px] py-2.5 px-3.25 text-sm text-[#1a1035] outline-none bg-[#faf9ff] font-[inherit] transition-colors duration-150"
+          className="flex-1 border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 rounded-md py-2.5 px-3.25 text-sm text-slate-900 outline-none bg-slate-50 font-[inherit] transition-colors duration-150"
           placeholder={"2026-01-01\n2026-01-12"}
           rows={2}
           value={bulkText}
           onChange={e => setBulkText(e.target.value)}
         />
         <button
-          className={`shrink-0 flex items-center justify-center text-sm font-semibold text-white bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] border-none rounded-[10px] px-4.5 cursor-pointer font-[inherit] shadow-[0_2px_10px_rgba(109,40,217,0.28)] ${saving || !bulkText.trim() ? "opacity-60" : ""}`}
+          className={`shrink-0 flex items-center justify-center text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 border-none rounded-md px-4.5 cursor-pointer font-[inherit] shadow-sm ${saving || !bulkText.trim() ? "opacity-60" : ""}`}
           onClick={handleAdd}
           disabled={saving || !bulkText.trim()}
         >
@@ -302,7 +302,7 @@ function HolidaysSection() {
       </div>
 
       <button
-        className="text-xs font-semibold text-[#4f35be] bg-[#ede9fe] border-[1.5px] border-[#ccc0fa] rounded-lg py-2 px-4 cursor-pointer"
+        className="text-xs font-semibold text-blue-700 bg-slate-100 border border-slate-300 rounded-lg py-2 px-4 cursor-pointer"
         onClick={() => setShowList(true)}
       >
         登録済みの休日を表示 ({holidays.length})
@@ -313,30 +313,30 @@ function HolidaysSection() {
           className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={e => { if (e.target === e.currentTarget) setShowList(false); }}
         >
-          <div className="bg-white rounded-2xl border-[1.5px] border-[#dfd5fb] shadow-[0_8px_40px_rgba(79,53,190,0.18)] w-full max-w-xl max-h-[85vh] sm:max-h-[80vh] relative flex flex-col">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-lg w-full max-w-xl max-h-[85vh] sm:max-h-[80vh] relative flex flex-col">
             <button
-              className="absolute top-3 right-3 sm:top-4 sm:right-4 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-[#a696f2] hover:text-[#6a5d8e] hover:bg-[#f5f0ff] rounded-lg bg-transparent border-none cursor-pointer text-sm sm:text-base transition-colors duration-120"
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg bg-transparent border-none cursor-pointer text-sm sm:text-base transition-colors duration-120"
               onClick={() => setShowList(false)}
             >
               ✕
             </button>
 
             <div className="p-4 sm:p-8 pb-3 sm:pb-4 shrink-0">
-              <div className="text-lg sm:text-xl font-bold text-[#1a1035] pr-8 mb-1">登録済みの休日</div>
-              <div className="text-[11px] sm:text-xs text-[#9688c0]">月ごとに登録された休日を確認・削除できます。</div>
+              <div className="text-lg sm:text-xl font-bold text-slate-900 pr-8 mb-1">登録済みの休日</div>
+              <div className="text-[11px] sm:text-xs text-slate-500">月ごとに登録された休日を確認・削除できます。</div>
             </div>
 
             <div className="overflow-y-auto px-4 sm:px-8 pb-4 sm:pb-8">
               {holidays.length === 0 ? (
-                <div className="text-sm text-[#a696f2] py-5.5 text-center">登録された休日はありません。</div>
+                <div className="text-sm text-slate-400 py-5.5 text-center">登録された休日はありません。</div>
               ) : (
                 <div className="space-y-4 sm:space-y-5">
                   {Array.from(groupedByMonth.entries()).map(([monthKey, monthHolidays]) => (
                     <div key={monthKey}>
-                      <div className="flex items-center justify-between mb-2 sm:mb-2.5 pb-1.5 border-b-[1.5px] border-[#ede9fe]">
-                        <div className="text-xs sm:text-sm font-bold text-[#1a1035]">
+                      <div className="flex items-center justify-between mb-2 sm:mb-2.5 pb-1.5 border-b-[1.5px] border-slate-100">
+                        <div className="text-xs sm:text-sm font-bold text-slate-900">
                           {formatMonthLabel(monthKey)}
-                          <span className="ml-1.5 text-[10px] sm:text-xs font-normal text-[#9688c0]">({monthHolidays.length}件)</span>
+                          <span className="ml-1.5 text-[10px] sm:text-xs font-normal text-slate-500">({monthHolidays.length}件)</span>
                         </div>
                         <button
                           className="text-[10px] sm:text-xs font-semibold text-[#b91c1c] bg-transparent border-none cursor-pointer p-0"
@@ -349,7 +349,7 @@ function HolidaysSection() {
                         {monthHolidays.map(h => (
                           <div
                             key={h.id}
-                            className="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-medium py-2 px-3.5 sm:py-2.5 sm:px-5 rounded-full border-[1.5px] border-[#ccc0fa] bg-[#faf9ff] text-[#4b3d80]"
+                            className="flex items-center gap-2 sm:gap-2.5 text-xs sm:text-sm font-medium py-2 px-3.5 sm:py-2.5 sm:px-5 rounded-full border border-slate-300 bg-slate-50 text-slate-700"
                           >
                             <span>{h.holiday_date}</span>
                             <button
@@ -475,18 +475,18 @@ function SubAdminsSection() {
   };
 
   const pill = (active: boolean) =>
-    `text-xs font-medium py-1.25 px-3.5 rounded-full cursor-pointer border-[1.5px] transition-all duration-[120ms] ${active ? "border-[#c4b5fd] bg-[linear-gradient(135deg,#ede9fe_0%,#ddd6fe_100%)] text-[#4f35be]" : "border-[#ccc0fa] bg-[#faf9ff] text-[#7a6aaa]"}`;
+    `text-xs font-medium py-1.25 px-3.5 rounded-full cursor-pointer border transition-all duration-[120ms] ${active ? "border-blue-300 bg-blue-50 text-blue-700" : "border-slate-300 bg-slate-50 text-slate-500"}`;
 
   const clTitle = (id: number) => checklists.find(c => c.id === id)?.title ?? String(id);
 
   return (
     <div>
-      <div className="text-xs font-bold text-[#3e249e] uppercase tracking-[0.12em] mb-5.5">サブ管理者</div>
+      <div className="text-xs font-bold text-blue-900 uppercase tracking-[0.12em] mb-5.5">サブ管理者</div>
 
       <div>
         <div className="flex gap-2 items-start flex-wrap mb-4.5">
           <input
-            className="flex-1 min-w-55 border-[1.5px] border-[#ccc0fa] rounded-[10px] py-2.5 px-3.75 text-sm text-[#1a1035] outline-none bg-[#faf9ff] font-[inherit]"
+            className="flex-1 min-w-55 border border-slate-300 rounded-md py-2.5 px-3.75 text-sm text-slate-900 outline-none bg-slate-50 font-[inherit]"
             type="email"
             placeholder="sub-admin@example.com"
             value={newEmail}
@@ -494,14 +494,14 @@ function SubAdminsSection() {
             onKeyDown={e => e.key === "Enter" && handleAdd()}
           />
           <button
-            className={`text-sm font-semibold text-white bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] border-none rounded-[10px] py-2.5 px-5 cursor-pointer font-[inherit] shadow-[0_2px_10px_rgba(109,40,217,0.28)] shrink-0 ${adding || !newEmail ? "opacity-60" : ""}`}
+            className={`text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 border-none rounded-md py-2.5 px-5 cursor-pointer font-[inherit] shadow-sm shrink-0 ${adding || !newEmail ? "opacity-60" : ""}`}
             onClick={handleAdd}
             disabled={adding || !newEmail}
           >
             {adding ? "追加中…" : "+ 追加"}
           </button>
         </div>
-        <div className="text-xs text-[#7c6fa0] mb-2">アクセス可能なチェックリストを選択：</div>
+        <div className="text-xs text-slate-500 mb-2">アクセス可能なチェックリストを選択：</div>
         <div className="flex gap-1.75 flex-wrap mt-2.5">
           {checklists.map(cl => (
             <button key={cl.id} className={pill(newCls.includes(cl.id))} onClick={() => setNewCls(p => toggle(p, cl.id))}>
@@ -512,22 +512,22 @@ function SubAdminsSection() {
         {addError && <div className="text-xs text-[#dc2626] mt-1.75 font-medium">⚠ {addError}</div>}
       </div>
 
-      <div className="h-px bg-[#f0ebff] my-5" />
+      <div className="h-px bg-slate-50 my-5" />
 
       {loading ? (
-        <div className="py-5 text-center text-xs text-[#c4b5fd]">読み込み中…</div>
+        <div className="py-5 text-center text-xs text-slate-400">読み込み中…</div>
       ) : subAdmins.length === 0 ? (
-        <div className="text-sm text-[#a696f2] py-5.5 text-center">サブ管理者はまだ登録されていません。</div>
+        <div className="text-sm text-slate-400 py-5.5 text-center">サブ管理者はまだ登録されていません。</div>
       ) : subAdmins.map(sa => {
         const isEditing = editingId === sa.id;
         const assignedTitles = sa.sub_admin_checklists.map(c => clTitle(c.checklist_id));
         return (
-          <div key={sa.id} className="flex items-start justify-between py-4 border-b border-b-[#ede9fe] gap-3">
+          <div key={sa.id} className="flex items-start justify-between py-4 border-b border-b-slate-100 gap-3">
             <div className="flex-1 min-w-0">
               {isEditing ? (
                 <>
                   <input
-                    className="w-full max-w-xs border-[1.5px] border-[#ccc0fa] rounded-lg py-1.5 px-3 text-sm outline-none bg-[#faf9ff] font-[inherit] text-[#1a1035] mb-2 focus:border-[#6d28d9]"
+                    className="w-full max-w-xs border border-slate-300 rounded-lg py-1.5 px-3 text-sm outline-none bg-slate-50 font-[inherit] text-slate-900 mb-2 focus:border-blue-700"
                     type="email"
                     value={editEmail}
                     onChange={e => setEditEmail(e.target.value)}
@@ -544,8 +544,8 @@ function SubAdminsSection() {
                 </>
               ) : (
                 <>
-                  <div className="text-sm font-medium text-[#1a1035] mb-1.75">{sa.email}</div>
-                  <div className="text-xs text-[#7a6aaa]">
+                  <div className="text-sm font-medium text-slate-900 mb-1.75">{sa.email}</div>
+                  <div className="text-xs text-slate-500">
                     {assignedTitles.length > 0 ? assignedTitles.join(" · ") : "チェックリスト未割り当て"}
                   </div>
                 </>
@@ -555,14 +555,14 @@ function SubAdminsSection() {
               {isEditing ? (
                 <>
                   <button
-                    className={`text-[10px] sm:text-xs font-semibold text-white bg-[linear-gradient(135deg,#059669_0%,#047857_100%)] border-none rounded-lg py-1 sm:py-1.5 px-3 sm:px-4 cursor-pointer font-[inherit] ${saving || !editEmail.trim() ? "opacity-60" : ""}`}
+                    className={`text-[10px] sm:text-xs font-semibold text-white bg-emerald-600 border-none rounded-lg py-1 sm:py-1.5 px-3 sm:px-4 cursor-pointer font-[inherit] ${saving || !editEmail.trim() ? "opacity-60" : ""}`}
                     onClick={() => handleSaveEdit(sa.id)}
                     disabled={saving || !editEmail.trim()}
                   >
                     {saving ? "保存中…" : "保存"}
                   </button>
                   <button
-                    className="text-[10px] sm:text-xs text-[#6a5d8e] bg-transparent border-[1.5px] border-[#ccc0fa] rounded-lg py-1 sm:py-1.5 px-2.5 sm:px-3.5 cursor-pointer font-[inherit]"
+                    className="text-[10px] sm:text-xs text-slate-600 bg-transparent border border-slate-300 rounded-lg py-1 sm:py-1.5 px-2.5 sm:px-3.5 cursor-pointer font-[inherit]"
                     onClick={() => { setEditingId(null); setSaveError(""); }}
                   >
                     キャンセル
@@ -571,13 +571,13 @@ function SubAdminsSection() {
               ) : (
                 <>
                   <button
-                    className="text-[10px] sm:text-xs text-[#4b3d80] bg-[#ede9fe] border-[1.5px] border-[#ccc0fa] rounded-lg py-1 sm:py-1.5 px-2.5 sm:px-3.5 cursor-pointer font-[inherit]"
+                    className="text-[10px] sm:text-xs text-slate-700 bg-slate-100 border border-slate-300 rounded-lg py-1 sm:py-1.5 px-2.5 sm:px-3.5 cursor-pointer font-[inherit]"
                     onClick={() => startEdit(sa)}
                   >
                     編集
                   </button>
                   <button
-                    className="text-[10px] sm:text-xs text-[#dc2626] bg-[#fff5f5] border-[1.5px] border-[#fecaca] rounded-lg py-1 sm:py-1.5 px-2.5 sm:px-3.5 cursor-pointer font-[inherit]"
+                    className="text-[10px] sm:text-xs text-[#dc2626] bg-[#fff5f5] border border-[#fecaca] rounded-lg py-1 sm:py-1.5 px-2.5 sm:px-3.5 cursor-pointer font-[inherit]"
                     onClick={() => handleDelete(sa.id, sa.email)}
                   >
                     削除
@@ -612,26 +612,26 @@ export function SettingsTab({ workspaceSlug }: { workspaceSlug: string }) {
 
   return (
     <div className="max-w-150 -my-5 mx-auto py-8 sm:py-14 px-4 sm:px-8">
-      <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-[#1a1035] mb-2">設定</div>
-      <div className="text-sm text-[#6a5d8e] mb-11">Slack・Teams連携とサブ管理者の設定を行います。</div>
+      <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-slate-900 mb-2">設定</div>
+      <div className="text-sm text-slate-600 mb-11">Slack・Teams連携とサブ管理者の設定を行います。</div>
 
-      <div className="border-[1.5px] border-[#dfd5fb] rounded-2xl p-4 sm:p-8 mb-5.5 bg-white shadow-[0_2px_18px_rgba(79,53,190,0.10)]">
+      <div className="border border-slate-200 rounded-lg p-4 sm:p-8 mb-5.5 bg-white shadow-sm">
         <SlackSection workspaceSlug={workspaceSlug} />
       </div>
 
-      <div className="border-[1.5px] border-[#dfd5fb] rounded-2xl p-4 sm:p-8 mb-5.5 bg-white shadow-[0_2px_18px_rgba(79,53,190,0.10)]">
+      <div className="border border-slate-200 rounded-lg p-4 sm:p-8 mb-5.5 bg-white shadow-sm">
         <TeamsConnectPanel />
       </div>
 
-      <div className="border-[1.5px] border-[#dfd5fb] rounded-2xl p-4 sm:p-8 mb-5.5 bg-white shadow-[0_2px_18px_rgba(79,53,190,0.10)]">
+      <div className="border border-slate-200 rounded-lg p-4 sm:p-8 mb-5.5 bg-white shadow-sm">
         <ChecklistSlackSection workspaceSlug={workspaceSlug} />
       </div>
 
-      <div className="border-[1.5px] border-[#dfd5fb] rounded-2xl p-4 sm:p-8 mb-5.5 bg-white shadow-[0_2px_18px_rgba(79,53,190,0.10)]">
+      <div className="border border-slate-200 rounded-lg p-4 sm:p-8 mb-5.5 bg-white shadow-sm">
         <HolidaysSection />
       </div>
 
-      <div className="border-[1.5px] border-[#dfd5fb] rounded-2xl p-4 sm:p-8 mb-5.5 bg-white shadow-[0_2px_18px_rgba(79,53,190,0.10)]">
+      <div className="border border-slate-200 rounded-lg p-4 sm:p-8 mb-5.5 bg-white shadow-sm">
         <SubAdminsSection />
       </div>
     </div>

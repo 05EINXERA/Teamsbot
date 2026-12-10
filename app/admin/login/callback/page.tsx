@@ -72,21 +72,21 @@ export default function AdminAuthCallback() {
     <div style={{
       minHeight: "100vh", display: "flex", flexDirection: "column",
       alignItems: "center", justifyContent: "center",
-      background: "#fff", fontFamily: "system-ui, sans-serif", gap: 12,
+      background: "#f8fafc", gap: 12,
     }}>
       {error ? (
         <>
           <div style={{ fontSize: 20, color: "#dc2626" }}>✕</div>
           <div style={{ fontSize: 14, color: "#dc2626" }}>{error}</div>
-          <div style={{ fontSize: 12, color: "#aaa" }}>ログインページにリダイレクトしています…</div>
+          <div style={{ fontSize: 12, color: "#64748b" }}>ログインページにリダイレクトしています…</div>
         </>
       ) : (
         <>
-          <div style={{ fontSize: 14, color: "#999" }}>ログインしています…</div>
+          <div style={{ fontSize: 14, color: "#64748b" }}>ログインしています…</div>
           <div style={{
             width: 24, height: 24,
-            border: "2px solid #f0f0f0",
-            borderTopColor: "#111",
+            border: "2px solid #e2e8f0",
+            borderTopColor: "#1d4ed8",
             borderRadius: "50%",
             animation: "spin 0.7s linear infinite",
           }} />

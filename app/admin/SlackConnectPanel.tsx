@@ -17,17 +17,17 @@ type Props = {
 export function SlackConnectPanel({ connectedMap, installUrl, botConnected, showConnected, note }: Props) {
   return (
     <div>
-      <div className="flex items-center gap-2.5 mb-5 pb-5 border-b border-[#ede9fe]">
+      <div className="flex items-center gap-2.5 mb-5 pb-5 border-b border-slate-100">
         <div className={`w-2 h-2 rounded-full shrink-0 ${botConnected ? "bg-[#059669]" : "bg-[#d1d5db]"}`} />
-        <div className="text-xs text-[#9688c0]">
+        <div className="text-xs text-slate-500">
           {botConnected
             ? "ボットトークンが保存されています — アプリが認証済みです。"
             : "まだ認証されていません — 以下のいずれかのチャンネルを接続してください。"}
         </div>
       </div>
 
-      <div className="text-xs font-bold text-[#3e249e] uppercase tracking-[0.12em] mb-1.5">Slack連携</div>
-      <div className="text-xs text-[#9688c0] mb-6">
+      <div className="text-xs font-bold text-blue-900 uppercase tracking-[0.12em] mb-1.5">Slack連携</div>
+      <div className="text-xs text-slate-500 mb-6">
         各チャンネルを個別に接続してください。「接続」をクリックし、Slackワークスペースと通知タイプのチャンネルを選択すると、Webhook URLが自動的に保存されます。
       </div>
 
@@ -41,17 +41,17 @@ export function SlackConnectPanel({ connectedMap, installUrl, botConnected, show
         {SLACK_CHANNELS.map(ch => {
           const connected = !!connectedMap[ch.key];
           return (
-            <div key={ch.key} className="flex items-center justify-between gap-2 sm:gap-4 py-3 sm:py-3.5 px-3 sm:px-4 rounded-xl border-[1.5px] border-[#ede9fe] bg-[#faf9ff]">
+            <div key={ch.key} className="flex items-center justify-between gap-2 sm:gap-4 py-3 sm:py-3.5 px-3 sm:px-4 rounded-xl border border-slate-100 bg-slate-50">
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <div className={`w-2 h-2 rounded-full shrink-0 ${connected ? "bg-[#059669]" : "bg-[#d1d5db]"}`} />
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#1a1035]">{ch.label}</div>
-                  <div className="text-xs text-[#9688c0] truncate">{ch.description}</div>
+                  <div className="text-sm font-semibold text-slate-900">{ch.label}</div>
+                  <div className="text-xs text-slate-500 truncate">{ch.description}</div>
                 </div>
               </div>
               <a
                 href={installUrl(ch.channelParam)}
-                className="shrink-0 text-[10px] sm:text-xs font-semibold text-white bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] rounded-lg py-1.5 sm:py-1.75 px-3 sm:px-4 no-underline inline-flex items-center gap-1.5 shadow-[0_1px_6px_rgba(109,40,217,0.25)]"
+                className="shrink-0 text-[10px] sm:text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg py-1.5 sm:py-1.75 px-3 sm:px-4 no-underline inline-flex items-center gap-1.5 shadow-sm"
               >
                 {connected ? "再接続" : "接続"}
               </a>
@@ -60,7 +60,7 @@ export function SlackConnectPanel({ connectedMap, installUrl, botConnected, show
         })}
       </div>
 
-      <div className="mt-4 text-xs text-[#a696f2] leading-relaxed bg-[#f5f0ff] border border-[#ede9fe] rounded-lg px-4 py-3">
+      <div className="mt-4 text-xs text-slate-400 leading-relaxed bg-slate-50 border border-slate-100 rounded-lg px-4 py-3">
         {note}
       </div>
     </div>

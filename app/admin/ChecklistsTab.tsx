@@ -165,17 +165,17 @@ export function ChecklistsTab({
   // ── List view ──────────────────────────────────────────────────────────────
   if (view === "list") return (
     <div className="max-w-195 -my-5 mx-auto py-8 sm:py-14 px-4 sm:px-8">
-      <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-[#1a1035] mb-2">チェックリスト</div>
-      <div className="text-sm text-[#6a5d8e] mb-11">チームのチェックリストを作成・管理します。</div>
+      <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-slate-900 mb-2">チェックリスト</div>
+      <div className="text-sm text-slate-600 mb-11">チームのチェックリストを作成・管理します。</div>
       
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <span className="text-sm text-[#8c70e8] font-semibold">{checklists.length}件のチェックリスト</span>
+        <span className="text-sm text-slate-500 font-semibold">{checklists.length}件のチェックリスト</span>
         {successMsg && <span className="text-sm text-[#059669] font-medium">✓ {successMsg}</span>}
 
         
         {isMainAdmin && (
           <button
-            className="text-sm font-semibold bg-linear-to-br from-[#6d28d9] to-[#4f35be] text-white border-none rounded-[10px] py-2.5 px-5.5 cursor-pointer shadow-[0_2px_12px_rgba(109,40,217,0.32)]"
+            className="text-sm font-semibold bg-blue-700 text-white border-none rounded-md py-2.5 px-5.5 cursor-pointer shadow-sm"
             onClick={startCreate}
           >
             ＋ 新規作成
@@ -183,17 +183,17 @@ export function ChecklistsTab({
         )}
       </div>
       {loading ? (
-        <div className="py-20 text-center text-sm text-[#c4b5fd]">読み込み中…</div>
+        <div className="py-20 text-center text-sm text-slate-400">読み込み中…</div>
       ) : checklists.length === 0 ? (
         <div className="text-center py-20">
           <div className="text-5xl mb-5 opacity-[0.35]">☑</div>
-          <div className="text-xl sm:text-2xl font-bold text-[#1a1035] mb-2.5">チェックリストがありません</div>
-          <div className="text-sm text-[#8c70e8] mb-7">
+          <div className="text-xl sm:text-2xl font-bold text-slate-900 mb-2.5">チェックリストがありません</div>
+          <div className="text-sm text-slate-500 mb-7">
             {isMainAdmin ? "最初のチェックリストを作成して始めましょう。" : "担当部署のチェックリストはありません。"}
           </div>
           {isMainAdmin && (
             <button
-              className="text-sm font-semibold bg-linear-to-br from-[#6d28d9] to-[#4f35be] text-white border-none rounded-[10px] py-2.5 px-5.5 cursor-pointer shadow-[0_2px_12px_rgba(109,40,217,0.32)]"
+              className="text-sm font-semibold bg-blue-700 text-white border-none rounded-md py-2.5 px-5.5 cursor-pointer shadow-sm"
               onClick={startCreate}
             >
               ＋ 新規作成
@@ -213,12 +213,12 @@ export function ChecklistsTab({
         return (
           <div
             key={cl.id}
-            className="border-[1.5px] border-[#dfd5fb] hover:border-[#c4b5fd] rounded-2xl py-4 sm:py-5.5 px-4 sm:px-7 mb-3 bg-white shadow-[0_2px_14px_rgba(79,53,190,0.09)] transition-all duration-180 ease-in-out"
+            className="border border-slate-200 hover:border-blue-300 rounded-lg py-4 sm:py-5.5 px-4 sm:px-7 mb-3 bg-white shadow-sm transition-all duration-180 ease-in-out"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-base sm:text-lg font-semibold text-[#1a1035]">{cl.title}</span>
+                  <span className="text-base sm:text-lg font-semibold text-slate-900">{cl.title}</span>
                   <span
                     className="relative inline-block"
                     onMouseEnter={() => setTooltipId(cl.id)}
@@ -227,26 +227,26 @@ export function ChecklistsTab({
                     <span
                       className={`text-xs py-1 px-2.75 rounded-full font-semibold border cursor-default whitespace-nowrap ${
                         multiDept
-                          ? "text-[#6d28d9] bg-[#f5f0ff] border-[#ddd6fe]"
+                          ? "text-blue-700 bg-slate-50 border-slate-200"
                           : "text-[#0f6e56] bg-[#e1f5ee] border-[#9fe1cb]"
                       }`}
                     >
                       {depts.length > 1 ? "複数の部署" : "１部署"}
                     </span>
                     {tooltipId === cl.id && (
-                      <div className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 bg-[#2a1f4a] rounded-lg py-2 px-3 pointer-events-none z-50 shadow-[0_4px_16px_rgba(0,0,0,0.18)] whitespace-nowrap">
+                      <div className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 bg-slate-800 rounded-lg py-2 px-3 pointer-events-none z-50 shadow-sm whitespace-nowrap">
                         {depts.length > 0
                           ? depts.map((n: string) => (
-                              <span key={n} className="text-xs text-[#e9e4fb] font-medium leading-[1.8] block">{n}</span>
+                              <span key={n} className="text-xs text-slate-100 font-medium leading-[1.8] block">{n}</span>
                             ))
-                          : <span className="text-xs text-[#e9e4fb] font-medium leading-[1.8] block opacity-50">未設定</span>
+                          : <span className="text-xs text-slate-100 font-medium leading-[1.8] block opacity-50">未設定</span>
                         }
-                        <span className="absolute top-full left-1/2 -translate-x-1/2 border-[5px] border-transparent border-t-[#2a1f4a]" />
+                        <span className="absolute top-full left-1/2 -translate-x-1/2 border-[5px] border-transparent border-t-slate-800" />
                       </div>
                     )}
                   </span>
                 </div>
-                <div className="text-xs text-[#7a6aaa] mb-4">
+                <div className="text-xs text-slate-500 mb-4">
                   {(cl.checklist_sections || []).length}セクション · {allTasks.length}タスク · {cl.created_by} ·{" "}
                   {new Date(cl.created_at).toLocaleDateString("ja-JP", { month: "short", day: "numeric", year: "numeric" })}
                 </div>
@@ -265,7 +265,7 @@ export function ChecklistsTab({
                   {linkCopiedId === cl.id ? "コピー済み" : "リンクをコピー"}
                 </button>
                 <button
-                  className="text-[10px] sm:text-xs text-[#4b3d80] bg-[#ede9fe] border border-[#ccc0fa] rounded-lg py-1 px-2 sm:py-1.5 sm:px-3.5 cursor-pointer"
+                  className="text-[10px] sm:text-xs text-slate-700 bg-slate-100 border border-slate-300 rounded-lg py-1 px-2 sm:py-1.5 sm:px-3.5 cursor-pointer"
                   onClick={() => startEdit(cl)}
                 >
                   編集
@@ -287,12 +287,12 @@ export function ChecklistsTab({
                 {preview.map((it, i) => (
                   <span
                     key={i}
-                    className="text-xs py-1 px-2.75 rounded-full font-medium bg-linear-to-br from-[#ede9fe] to-[#ddd6fe] text-[#6d28d9] border border-[#ccc0fa] whitespace-nowrap shrink-0"
+                    className="text-xs py-1 px-2.75 rounded-full font-medium bg-blue-50 text-blue-700 border border-slate-300 whitespace-nowrap shrink-0"
                   >
                     {it.label}
                   </span>
                 ))}
-                {extra > 0 && <span className="text-xs text-[#a78bfa] py-0.75 px-1.5 shrink-0 whitespace-nowrap">他{extra}件</span>}
+                {extra > 0 && <span className="text-xs text-blue-600 py-0.75 px-1.5 shrink-0 whitespace-nowrap">他{extra}件</span>}
               </div>
               {isMainAdmin && (
                 <button
@@ -314,25 +314,25 @@ export function ChecklistsTab({
   return (
     <div className="max-w-195 -my-5 mx-auto py-8 sm:py-14 px-4 sm:px-8">
       <button
-        className="inline-flex items-center gap-1.5 text-sm text-[#6a5d8e] cursor-pointer mb-8 bg-transparent border-none p-0"
+        className="inline-flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer mb-8 bg-transparent border-none p-0"
         onClick={() => setView("list")}
       >
         ← チェックリストに戻る
       </button>
-      <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-[#1a1035] mb-2">
+      <div className="text-2xl sm:text-3xl font-bold tracking-[-0.04em] text-slate-900 mb-2">
         {view === "create" ? "新規チェックリスト" : "チェックリストを編集"}
       </div>
-      <div className="text-sm text-[#6a5d8e] mb-8">
+      <div className="text-sm text-slate-600 mb-8">
         {view === "create" ? "セクションを追加し、チームが実施するタスクを定義します。" : "セクション・タスク・設定を更新します。"}
       </div>
 
       {/* ── Basic info ── */}
-      <div className="border-[1.5px] border-[#dfd5fb] rounded-[14px] p-4 sm:p-7 mb-4 bg-[#faf9ff]">
-        <div className="text-xs font-bold text-[#8c70e8] uppercase tracking-[0.12em] mb-4.5">基本情報</div>
+      <div className="border border-slate-200 rounded-lg p-4 sm:p-7 mb-4 bg-slate-50">
+        <div className="text-xs font-bold text-slate-500 uppercase tracking-[0.12em] mb-4.5">基本情報</div>
 
-        <label className="block text-sm font-semibold text-[#4b3d80] mb-2.25">タイトル</label>
+        <label className="block text-sm font-semibold text-slate-700 mb-2.25">タイトル</label>
         <input
-          className="w-full border-[1.5px] border-[#ccc0fa] focus:border-[#a78bfa] rounded-[10px] py-2.75 px-3.75 text-base text-[#1a1035] outline-none bg-white font-[inherit] transition-colors duration-150"
+          className="w-full border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 rounded-md py-2.75 px-3.75 text-base text-slate-900 outline-none bg-white font-[inherit] transition-colors duration-150"
           value={title}
           placeholder="例）オフィス閉館チェックリスト"
           onChange={e => setTitle(e.target.value)}
@@ -340,11 +340,11 @@ export function ChecklistsTab({
 
         {/* Department multi-select */}
         <div className="mt-5">
-          <label className="block text-sm font-semibold text-[#4b3d80] mb-2.25">
+          <label className="block text-sm font-semibold text-slate-700 mb-2.25">
             部門（複数選択可） <span className="text-[#dc2626]">*</span>
           </label>
           {departments.length === 0 ? (
-            <div className="text-sm text-[#9688c0]">部署が登録されていません。</div>
+            <div className="text-sm text-slate-500">部署が登録されていません。</div>
           ) : (
             <div className="flex flex-wrap gap-2 mt-1">
               {departments.map(d => {
@@ -353,10 +353,10 @@ export function ChecklistsTab({
                   <button
                     key={d.id}
                     type="button"
-                    className={`text-xs font-medium py-1.75 px-3.5 rounded-full border-[1.5px] cursor-pointer transition-all duration-150 select-none leading-[1.4] ${
+                    className={`text-xs font-medium py-1.75 px-3.5 rounded-full border cursor-pointer transition-all duration-150 select-none leading-[1.4] ${
                       active
-                        ? "bg-linear-to-br from-[#6d28d9] to-[#4f35be] border-transparent text-white shadow-[0_2px_8px_rgba(109,40,217,0.28)]"
-                        : "border-[#ccc0fa] bg-white text-[#4b3d80]"
+                        ? "bg-blue-700 border-transparent text-white shadow-sm"
+                        : "border-slate-300 bg-white text-slate-700"
                     }`}
                     onClick={() => toggleLargeDept(d.id)}
                   >
@@ -368,26 +368,26 @@ export function ChecklistsTab({
             </div>
           )}
           {selectedDeptIds.length > 0 && (
-            <div className="mt-2.5 text-xs text-[#6d28d9] font-semibold">{selectedDeptIds.length}部署を選択中</div>
+            <div className="mt-2.5 text-xs text-blue-700 font-semibold">{selectedDeptIds.length}部署を選択中</div>
           )}
         </div>
       </div>
 
       {/* ── Sections & tasks ── */}
-      <div className="text-xs font-bold text-[#8c70e8] uppercase tracking-[0.12em] mb-3">セクション＆タスク</div>
+      <div className="text-xs font-bold text-slate-500 uppercase tracking-[0.12em] mb-3">セクション＆タスク</div>
       {sections.map((sec, si) => (
-        <div key={sec._key} className="border-[1.5px] border-[#dfd5fb] rounded-[14px] mb-3 overflow-hidden">
-          <div className="flex items-center gap-2.5 py-3.25 px-5 bg-linear-to-br from-[#f5f0fe] to-[#ede9fe] [border-bottom:1.5px_solid_#dfd5fb]">
-            <span className="text-xs font-bold text-[#8c70e8] min-w-5">{si + 1}</span>
+        <div key={sec._key} className="border border-slate-200 rounded-lg mb-3 overflow-hidden">
+          <div className="flex items-center gap-2.5 py-3.25 px-5 bg-slate-50 border-b border-b-slate-200">
+            <span className="text-xs font-bold text-slate-500 min-w-5">{si + 1}</span>
             <input
-              className="flex-1 border-[1.5px] border-[#ccc0fa] rounded-lg py-2.25 px-3.25 text-sm font-semibold text-[#1a1035] outline-none bg-white font-[inherit]"
+              className="flex-1 border border-slate-300 rounded-lg py-2.25 px-3.25 text-sm font-semibold text-slate-900 outline-none bg-white font-[inherit]"
               placeholder="セクションタイトル（例）閉館作業"
               value={sec.title}
               onChange={e => updateSectionTitle(si, e.target.value)}
             />
             <div className="flex gap-1 shrink-0">
-              <button className="bg-[#ede9fe] border border-[#ccc0fa] text-[#8c70e8] cursor-pointer text-xs py-1 px-2.25 rounded-md leading-none" onClick={() => moveSection(si, -1)}>↑</button>
-              <button className="bg-[#ede9fe] border border-[#ccc0fa] text-[#8c70e8] cursor-pointer text-xs py-1 px-2.25 rounded-md leading-none" onClick={() => moveSection(si,  1)}>↓</button>
+              <button className="bg-slate-100 border border-slate-300 text-slate-500 cursor-pointer text-xs py-1 px-2.25 rounded-md leading-none" onClick={() => moveSection(si, -1)}>↑</button>
+              <button className="bg-slate-100 border border-slate-300 text-slate-500 cursor-pointer text-xs py-1 px-2.25 rounded-md leading-none" onClick={() => moveSection(si,  1)}>↓</button>
               {sections.length > 1 && (
                 <button
                   className="bg-[#fef2f2] border border-[#fecaca] text-[#f87171] cursor-pointer text-base py-0.5 px-2 leading-none rounded-md"
@@ -400,17 +400,17 @@ export function ChecklistsTab({
           </div>
           <div className="pt-3 px-5 pb-4 bg-white">
             {sec.tasks.map((task, ti) => (
-              <div key={task._key} className="flex items-center gap-2 bg-[#faf9ff] border border-[#dfd5fb] rounded-[10px] py-2.5 px-3.25 mb-1.75">
-                <span className="text-xs text-[#a696f2] min-w-4.5 text-right shrink-0">{ti + 1}</span>
+              <div key={task._key} className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-md py-2.5 px-3.25 mb-1.75">
+                <span className="text-xs text-slate-400 min-w-4.5 text-right shrink-0">{ti + 1}</span>
                 <input
-                  className="flex-1 border-[1.5px] border-[#ddd6fe] rounded-lg py-2 px-2.75 text-sm text-[#1a1035] outline-none bg-white font-[inherit] min-w-0"
+                  className="flex-1 border border-slate-200 rounded-lg py-2 px-2.75 text-sm text-slate-900 outline-none bg-white font-[inherit] min-w-0"
                   placeholder="タスク名"
                   value={task.label}
                   onChange={e => updateTaskLabel(si, ti, e.target.value)}
                 />
                 <div className="flex flex-col gap-px shrink-0">
-                  <button className="bg-transparent border-none text-[#a696f2] cursor-pointer text-xs py-px px-1 leading-none" onClick={() => moveTask(si, ti, -1)}>↑</button>
-                  <button className="bg-transparent border-none text-[#a696f2] cursor-pointer text-xs py-px px-1 leading-none" onClick={() => moveTask(si, ti,  1)}>↓</button>
+                  <button className="bg-transparent border-none text-slate-400 cursor-pointer text-xs py-px px-1 leading-none" onClick={() => moveTask(si, ti, -1)}>↑</button>
+                  <button className="bg-transparent border-none text-slate-400 cursor-pointer text-xs py-px px-1 leading-none" onClick={() => moveTask(si, ti,  1)}>↓</button>
                 </div>
                 {sec.tasks.length > 1 && (
                   <button
@@ -423,7 +423,7 @@ export function ChecklistsTab({
               </div>
             ))}
             <button
-              className="w-full border-[1.5px] border-dashed border-[#ccc0fa] rounded-[10px] p-2.75 text-sm text-[#8c70e8] bg-transparent cursor-pointer mt-1 font-[inherit]"
+              className="w-full border border-dashed border-slate-300 rounded-md p-2.75 text-sm text-slate-500 bg-transparent cursor-pointer mt-1 font-[inherit]"
               onClick={() => addTask(si)}
             >
               ＋ タスクを追加
@@ -432,7 +432,7 @@ export function ChecklistsTab({
         </div>
       ))}
       <button
-        className="w-full border-[1.5px] border-dashed border-[#a696f2] rounded-[14px] py-3.5 px-3 text-sm text-[#6a5d8e] bg-transparent cursor-pointer mt-1 font-[inherit] font-medium"
+        className="w-full border border-dashed border-slate-300 rounded-lg py-3.5 px-3 text-sm text-slate-600 bg-transparent cursor-pointer mt-1 font-[inherit] font-medium"
         onClick={addSection}
       >
         ＋ セクションを追加
@@ -441,13 +441,13 @@ export function ChecklistsTab({
       <div className="flex items-center justify-end gap-2 mt-7">
         {saveError && <span className="flex-1 text-sm text-[#dc2626] font-medium">⚠ {saveError}</span>}
         <button
-          className="text-sm text-[#6a5d8e] bg-[#ede9fe] border-[1.5px] border-[#ccc0fa] rounded-[10px] py-2.75 px-5 cursor-pointer font-[inherit]"
+          className="text-sm text-slate-600 bg-slate-100 border border-slate-300 rounded-md py-2.75 px-5 cursor-pointer font-[inherit]"
           onClick={() => setView("list")}
         >
           キャンセル
         </button>
         <button
-          className="text-sm font-semibold text-white bg-linear-to-br from-[#6d28d9] to-[#4f35be] border-none rounded-[10px] py-2.75 px-6.5 cursor-pointer font-[inherit] shadow-[0_2px_12px_rgba(109,40,217,0.32)]"
+          className="text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 border-none rounded-md py-2.75 px-6.5 cursor-pointer font-[inherit] shadow-sm"
           onClick={handleSave}
           disabled={saving}
         >

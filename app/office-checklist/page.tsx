@@ -93,25 +93,25 @@ export default function OfficeChecklist() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <p className="text-gray-500 text-base">チェックリストを読み込み中...</p>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <p className="text-slate-500 text-base">チェックリストを読み込み中...</p>
       </div>
     );
   }
 
   if (error || !checklist) {
     return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <p className="text-red-500 text-base">エラー：{error || "チェックリストが見つかりません"}</p>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <p className="text-red-600 text-base">エラー：{error || "チェックリストが見つかりません"}</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
+    <div className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header card */}
-        <Card className="shadow-lg rounded-2xl">
+        <Card className="shadow-sm">
           <CardHeader>
             <CardTitle className="text-3xl">{checklist.title}</CardTitle>
           </CardHeader>
@@ -127,7 +127,7 @@ export default function OfficeChecklist() {
         {sections.map((sec) => {
           const tasks = [...sec.checklist_items].sort((a, b) => a.order_index - b.order_index);
           return (
-            <Card key={sec.id} className="shadow rounded-2xl">
+            <Card key={sec.id} className="shadow-sm">
               <CardHeader>
                 <CardTitle className="text-xl">{sec.title}</CardTitle>
               </CardHeader>
@@ -147,7 +147,7 @@ export default function OfficeChecklist() {
         })}
 
         {/* Submitter info */}
-        <Card className="shadow rounded-2xl">
+        <Card className="shadow-sm">
           <CardContent className="pt-6 space-y-4">
             <div className="space-y-1">
               <label className="text-base font-medium">

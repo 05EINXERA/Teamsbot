@@ -106,7 +106,7 @@ export function TeamsConnectPanel() {
     }
   };
 
-  if (!settings) return <div className="py-6 text-center text-sm text-[#c4b5fd]">読み込み中…</div>;
+  if (!settings) return <div className="py-6 text-center text-sm text-slate-400">読み込み中…</div>;
 
   const hasInstallations = settings.installations.length > 0;
   const channelName = (i: Installation) => i.display_name || i.conversation_type || i.conversation_id.slice(0, 24);
@@ -148,10 +148,10 @@ export function TeamsConnectPanel() {
 
   return (
     <div>
-      <div className="mb-6 rounded-xl border-[1.5px] border-[#ede9fe] bg-[#faf9ff] p-4">
+      <div className="mb-6 rounded-xl border border-slate-100 bg-slate-50 p-4">
         <div className="flex items-center justify-between mb-3">
-          <div className="text-sm font-semibold text-[#1a1035]">セットアップ状況</div>
-          <div className={`text-xs font-bold ${doneCount === steps.length ? "text-[#059669]" : "text-[#7a6aaa]"}`}>
+          <div className="text-sm font-semibold text-slate-900">セットアップ状況</div>
+          <div className={`text-xs font-bold ${doneCount === steps.length ? "text-[#059669]" : "text-slate-500"}`}>
             {doneCount} / {steps.length} 完了
           </div>
         </div>
@@ -165,65 +165,65 @@ export function TeamsConnectPanel() {
                 {st.ok ? "✓" : ""}
               </span>
               <div>
-                <div className={`text-xs font-semibold ${st.ok ? "text-[#1a1035]" : "text-[#6a5d8e]"}`}>{st.label}</div>
-                {!st.ok && <div className="text-xs text-[#9688c0]">{st.hint}</div>}
+                <div className={`text-xs font-semibold ${st.ok ? "text-slate-900" : "text-slate-600"}`}>{st.label}</div>
+                {!st.ok && <div className="text-xs text-slate-500">{st.hint}</div>}
               </div>
             </li>
           ))}
         </ul>
         {settings.setup.messaging_endpoint && (
-          <div className="mt-3 pt-3 border-t border-[#ede9fe]">
-            <div className="text-xs text-[#9688c0] mb-1">Bot のメッセージングエンドポイント（Azure Bot に設定）</div>
-            <div className="font-mono text-xs text-[#4f35be] break-all select-all">{settings.setup.messaging_endpoint}</div>
+          <div className="mt-3 pt-3 border-t border-slate-100">
+            <div className="text-xs text-slate-500 mb-1">Bot のメッセージングエンドポイント（Azure Bot に設定）</div>
+            <div className="font-mono text-xs text-blue-700 break-all select-all">{settings.setup.messaging_endpoint}</div>
           </div>
         )}
       </div>
 
-      <div className="flex items-center gap-2.5 mb-5 pb-5 border-b border-[#ede9fe]">
+      <div className="flex items-center gap-2.5 mb-5 pb-5 border-b border-slate-100">
         <div className={`w-2 h-2 rounded-full shrink-0 ${hasInstallations ? "bg-[#059669]" : "bg-[#d1d5db]"}`} />
-        <div className="text-xs text-[#9688c0]">
+        <div className="text-xs text-slate-500">
           {hasInstallations
             ? `${settings.installations.length}件のチャンネルが連携されています。`
             : "まだチャンネルが連携されていません — 以下の手順で連携してください。"}
         </div>
       </div>
 
-      <div className="text-xs font-bold text-[#3e249e] uppercase tracking-[0.12em] mb-1.5">Microsoft Teams連携</div>
-      <div className="text-xs text-[#9688c0] mb-5">
+      <div className="text-xs font-bold text-blue-900 uppercase tracking-[0.12em] mb-1.5">Microsoft Teams連携</div>
+      <div className="text-xs text-slate-500 mb-5">
         TeamsアプリをチャンネルにインストールしたあとTeamsで連携コードを送信すると、チャンネルがこのワークスペースに紐づきます。
       </div>
 
-      <div className="mb-6 rounded-xl border-[1.5px] border-[#ede9fe] bg-[#faf9ff] p-4">
-        <div className="text-sm font-semibold text-[#1a1035] mb-1">1. 連携コードを発行</div>
-        <div className="text-xs text-[#9688c0] mb-3">
+      <div className="mb-6 rounded-xl border border-slate-100 bg-slate-50 p-4">
+        <div className="text-sm font-semibold text-slate-900 mb-1">1. 連携コードを発行</div>
+        <div className="text-xs text-slate-500 mb-3">
           Teamsアプリをインストール済みのチャンネルで、このコードを <b>@メンション付き</b> で送信してください（30分間有効・1回のみ）。
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <button
-            className="text-xs font-semibold text-white bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] border-none rounded-lg py-2 px-4 cursor-pointer font-[inherit] shadow-[0_1px_6px_rgba(109,40,217,0.25)]"
+            className="text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 border-none rounded-lg py-2 px-4 cursor-pointer font-[inherit] shadow-sm"
             onClick={issueCode}
           >
             {code ? "新しいコードを発行" : "コードを発行"}
           </button>
           {code && (
-            <span className="font-mono text-lg font-bold tracking-[0.2em] text-[#4f35be] select-all">{code.code}</span>
+            <span className="font-mono text-lg font-bold tracking-[0.2em] text-blue-700 select-all">{code.code}</span>
           )}
         </div>
       </div>
 
-      <div className="text-sm font-semibold text-[#1a1035] mb-3">2. チャンネルの用途を設定</div>
+      <div className="text-sm font-semibold text-slate-900 mb-3">2. チャンネルの用途を設定</div>
       {!hasInstallations ? (
-        <div className="text-xs text-[#a696f2] mb-5 bg-[#f5f0ff] border border-[#ede9fe] rounded-lg px-4 py-3">
+        <div className="text-xs text-slate-400 mb-5 bg-slate-50 border border-slate-100 rounded-lg px-4 py-3">
           連携済みのチャンネルがありません。先に手順1を完了してください。
         </div>
       ) : (
         <div className="space-y-3 mb-5">
           {ROLES.map(r => (
-            <div key={r.role} className="py-3 px-4 rounded-xl border-[1.5px] border-[#ede9fe] bg-[#faf9ff]">
-              <div className="text-sm font-semibold text-[#1a1035]">{r.label}</div>
-              <div className="text-xs text-[#9688c0] mb-2">{r.description}</div>
+            <div key={r.role} className="py-3 px-4 rounded-xl border border-slate-100 bg-slate-50">
+              <div className="text-sm font-semibold text-slate-900">{r.label}</div>
+              <div className="text-xs text-slate-500 mb-2">{r.description}</div>
               <select
-                className="w-full border-[1.5px] border-[#ccc0fa] rounded-lg py-2 px-3 text-sm text-[#1a1035] bg-white font-[inherit] outline-none"
+                className="w-full border border-slate-300 rounded-lg py-2 px-3 text-sm text-slate-900 bg-white font-[inherit] outline-none"
                 value={assign[r.role]}
                 onChange={e => setAssign(a => ({ ...a, [r.role]: e.target.value }))}
               >
@@ -237,12 +237,12 @@ export function TeamsConnectPanel() {
         </div>
       )}
 
-      <div className="text-sm font-semibold text-[#1a1035] mb-2">3. 通知の送信先</div>
+      <div className="text-sm font-semibold text-slate-900 mb-2">3. 通知の送信先</div>
       <div className="flex gap-2 mb-5">
         {(["slack", "teams"] as const).map(p => (
           <button
             key={p}
-            className={`text-xs font-semibold py-2 px-4 rounded-lg border-[1.5px] cursor-pointer font-[inherit] ${provider === p ? "border-[#c4b5fd] bg-[#ede9fe] text-[#4f35be]" : "border-[#ccc0fa] bg-[#faf9ff] text-[#7a6aaa]"}`}
+            className={`text-xs font-semibold py-2 px-4 rounded-lg border cursor-pointer font-[inherit] ${provider === p ? "border-blue-300 bg-slate-100 text-blue-700" : "border-slate-300 bg-slate-50 text-slate-500"}`}
             onClick={() => setProvider(p)}
           >
             {p === "slack" ? "Slack" : "Microsoft Teams"}
@@ -250,13 +250,13 @@ export function TeamsConnectPanel() {
         ))}
       </div>
 
-      <div className="mb-5 rounded-xl border-[1.5px] border-[#ede9fe] bg-[#faf9ff] p-4">
-        <div className="text-sm font-semibold text-[#1a1035] mb-1">4. テスト送信</div>
-        <div className="text-xs text-[#9688c0] mb-3">
+      <div className="mb-5 rounded-xl border border-slate-100 bg-slate-50 p-4">
+        <div className="text-sm font-semibold text-slate-900 mb-1">4. テスト送信</div>
+        <div className="text-xs text-slate-500 mb-3">
           設定済みのチャンネルにテストメッセージを送信します（承認ボタンなし）。先に保存してください。
         </div>
         <button
-          className={`text-xs font-semibold text-[#4f35be] bg-white border-[1.5px] border-[#c4b5fd] rounded-lg py-2 px-4 cursor-pointer font-[inherit] ${testing ? "opacity-60" : ""}`}
+          className={`text-xs font-semibold text-blue-700 bg-white border border-blue-300 rounded-lg py-2 px-4 cursor-pointer font-[inherit] ${testing ? "opacity-60" : ""}`}
           onClick={sendTest}
           disabled={testing}
         >
@@ -267,7 +267,7 @@ export function TeamsConnectPanel() {
             {testResults.map(r => (
               <li
                 key={r.role}
-                className={`text-xs font-semibold ${r.status === "sent" ? "text-[#059669]" : r.status === "failed" ? "text-[#dc2626]" : "text-[#9688c0]"}`}
+                className={`text-xs font-semibold ${r.status === "sent" ? "text-[#059669]" : r.status === "failed" ? "text-[#dc2626]" : "text-slate-500"}`}
               >
                 {r.status === "sent" ? "✓" : r.status === "failed" ? "✗" : "–"} {r.label}：
                 {r.status === "sent" ? "送信しました" : r.status === "skipped" ? "未設定のためスキップ" : `失敗（${r.error ?? "不明なエラー"}）`}
@@ -284,7 +284,7 @@ export function TeamsConnectPanel() {
       )}
 
       <button
-        className={`text-sm font-semibold text-white bg-[linear-gradient(135deg,#6d28d9_0%,#4f35be_100%)] border-none rounded-[10px] py-2.5 px-5 cursor-pointer font-[inherit] shadow-[0_2px_10px_rgba(109,40,217,0.28)] ${saving ? "opacity-60" : ""}`}
+        className={`text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 border-none rounded-md py-2.5 px-5 cursor-pointer font-[inherit] shadow-sm ${saving ? "opacity-60" : ""}`}
         onClick={save}
         disabled={saving}
       >
