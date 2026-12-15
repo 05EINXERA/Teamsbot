@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getUserContext } from "@/lib/auth-helpers";
 import { parseRowId } from "@/lib/checklist-ownership";
+import { validateOptionalSlackWebhookUrls } from "@/lib/webhook-post";
 
 export async function GET(req: NextRequest) {
   const ctx = await getUserContext(req);
@@ -51,6 +52,15 @@ export async function PATCH(req: NextRequest) {
 
   const id = parseRowId(rawId);
   if (id === null) return NextResponse.json({ error: "見つかりません" }, { status: 404 });
+
+  const urlCheck = validateOptionalSlackWebhookUrls({
+    approval_url,
+    security_url,
+    reminder_url,
+  });
+  if (!urlCheck.ok) {
+    return NextResponse.json({ error: "無効なSlack Webhook URLです" }, { status: 400 });
+  }
 
   // The department must belong to the caller's workspace before anything is written
   // (including the Slack webhook config below).
