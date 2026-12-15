@@ -3,6 +3,7 @@ import { cronAuthFailure } from "@/lib/cron-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { escapeSlack } from "@/lib/slack-text";
 import { getWebhookUrl } from "@/lib/slack-helpers";
+import { postWebhook } from "@/lib/webhook-post";
 import { getConversationId, getMessagingProvider } from "@/lib/teams-helpers";
 import { getTeamsApp } from "@/lib/teams-app";
 import { MessageActivity } from "@microsoft/teams.api";
@@ -12,15 +13,14 @@ function isWeekend(date: Date): boolean {
   return day === 0 || day === 6;
 }
 
-async function sendReminder(webhookUrl: string, titles: string[]): Promise<void> {
+async function sendReminder(webhookUrl: string, titles: string[]): Promise<boolean> {
   const list = titles.map(t => `• ${escapeSlack(t)}`).join("\n");
   const text = `<!channel>\n本日、以下のチェックリストの提出を確認できませんでした。状況を確認いただけますか？\n${list}`;
 
-  await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ blocks: [{ type: "section", text: { type: "mrkdwn", text } }] }),
+  const res = await postWebhook(webhookUrl, {
+    blocks: [{ type: "section", text: { type: "mrkdwn", text } }],
   });
+  return res.ok;
 }
 
 // Teams has no <!channel>; the mention would need an entity, so it is dropped.
@@ -143,8 +143,9 @@ async function processWorkspace(workspaceId: string): Promise<string> {
         console.error("[daily-check] teams reminder failed:", err);
       }
     } else {
-      await sendReminder(url, Array.from(titleSet));
-      sent++;
+      if (await sendReminder(url, Array.from(titleSet))) {
+        sent++;
+      }
     }
   }
 

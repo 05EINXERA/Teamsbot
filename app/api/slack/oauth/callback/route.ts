@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { checkSlackConnectAccess, SLACK_STATE_COOKIE } from "@/lib/slack-oauth";
+import { isAllowedSlackWebhook } from "@/lib/webhook-post";
 
 export async function GET(req: NextRequest) {
   const code  = req.nextUrl.searchParams.get("code");
@@ -79,6 +80,13 @@ export async function GET(req: NextRequest) {
     console.error("[slack/callback] No incoming_webhook.url in Slack response");
     return NextResponse.redirect(
       `${process.env.NEXT_PUBLIC_BASE_URL}/admin?tab=settings&slack_error=no_webhook_url`
+    );
+  }
+
+  if (!isAllowedSlackWebhook(webhookUrl)) {
+    console.error("[slack/callback] Rejected non-Slack incoming_webhook.url");
+    return NextResponse.redirect(
+      `${process.env.NEXT_PUBLIC_BASE_URL}/admin?tab=settings&slack_error=invalid_webhook_url`
     );
   }
 
