@@ -39,6 +39,7 @@ Lessons from the 2026-12-09 audit (SEC-01/06/09, INT-01..06, BUG-01..09). Apply 
 
 ## Secrets and logs
 - Never log tokens, webhook URLs, signing secrets, full payloads or personal names. Redact in errors. Do not echo env values in docs or tracker files.
+- **Secret-scanner-safe test fixtures:** never commit literal dummy strings that match provider secret formats (e.g. Slack webhooks `https://hooks.slack.com/services/T<8+>/B<8+>/<24+>`, `xoxb-` tokens, API keys) in tests or docs — GitHub Push Protection blocks the push. Use short synthetic segments (e.g. `.../services/T1/B2/test-token`) or assemble long segments dynamically in code.
 
 ## Teams/Slack parity
 Changes to one provider's path usually need the mirror change (`lib/slack-helpers.ts` <-> `lib/teams-helpers.ts`, `app/api/slack/*` <-> `lib/teams-app.ts`). Update `.dev/discovery/09-slack-vs-teams-parity.md`.
