@@ -25,10 +25,13 @@ Goal: every change is isolated on its own branch, audited before and after, comm
 
 ## 2. Branch
 ```
-git fetch origin            # only if the user has allowed network use; otherwise skip
-git switch main && git pull --ff-only   # skip pull if offline; note it in pre-audit.md
+git fetch origin
+git switch main
+git log --oneline main..origin/main      # verify local main has the latest merged PR commits
+git pull --ff-only                      # if offline/fetch fails, stop or note it in pre-audit.md
 git switch -c <type>/CHG-NNNN-<slug>
 ```
+Always check `origin/main` before branching so new work starts from the latest merged PR commit. Only skip `git fetch`/`git pull` if the environment is actually offline (and record that in `pre-audit.md`).
 Types: `feat fix security refactor perf test docs chore`. Set `change.md` -> `branch:`, `base_sha:` (output of `git rev-parse HEAD`), `status: in-progress`.
 Never stack on another unmerged feature branch unless the user said so; record it in `depends_on` if you do.
 
