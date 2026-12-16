@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cronAuthFailure } from "@/lib/cron-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { getPreviousJstMonthRange, toJstDateString } from "@/lib/jst";
+import { fetchAllPages } from "@/lib/paginate";
 import nodemailer from "nodemailer";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -19,24 +21,6 @@ type AdminUser = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-function toDateOnly(iso: string): string {
-  if (!iso) return "";
-  return new Date(iso).toISOString().split("T")[0];
-}
-
-function getMonthRange(now: Date): { start: string; end: string; label: string } {
-  const year  = now.getUTCFullYear();
-  const month = now.getUTCMonth();
-
-  const start = new Date(Date.UTC(year, month - 1, 1, 0, 0, 0)).toISOString();
-  const end   = new Date(Date.UTC(year, month,     1, 0, 0, 0)).toISOString();
-
-  const label = new Date(Date.UTC(year, month - 1, 1))
-    .toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-
-  return { start, end, label };
-}
-
 function toCSV(rows: ReportRow[]): string {
   const headers = [
     "Checklist",
@@ -78,33 +62,36 @@ async function fetchMainAdmins(): Promise<AdminUser[]> {
 }
 
 async function fetchMonthlyData(workspaceId: string, start: string, end: string): Promise<ReportRow[]> {
-  const { data, error } = await supabaseAdmin
-    .from("responses")
-    .select(`
-      submitted_by,
-      created_at,
-      checklists (title),
-      response_approvals (
-        approved_by,
-        approved_at,
-        reason
-      )
-    `)
-    .eq("workspace_id", workspaceId)
-    .gte("created_at", start)
-    .lt("created_at", end)
-    .order("created_at", { ascending: true });
+  const rows = await fetchAllPages(async (from, to) =>
+    supabaseAdmin
+      .from("responses")
+      .select(`
+        id,
+        submitted_by,
+        created_at,
+        checklists (title),
+        response_approvals (
+          approved_by,
+          approved_at,
+          reason
+        )
+      `)
+      .eq("workspace_id", workspaceId)
+      .gte("created_at", start)
+      .lt("created_at", end)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
 
-  if (error) throw new Error(`Supabase fetch error: ${error.message}`);
-
-  return (data || []).map((resp: any) => {
+  return rows.map((resp: any) => {
     const approval = resp.response_approvals ?? null;
     return {
-      checklist_title:    (resp.checklists as any)?.title ?? "",
-      submitted_by:       resp.submitted_by ?? "",
-      submission_date:    toDateOnly(resp.created_at),
-      approved_by:        approval?.approved_by ?? "",
-      approval_date:      toDateOnly(approval?.approved_at),
+      checklist_title:     (resp.checklists as any)?.title ?? "",
+      submitted_by:        resp.submitted_by ?? "",
+      submission_date:     toJstDateString(resp.created_at),
+      approved_by:         approval?.approved_by ?? "",
+      approval_date:       toJstDateString(approval?.approved_at),
       comment_by_approver: approval?.reason ?? "",
     };
   });
@@ -166,7 +153,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const now = new Date();
-    const { start, end, label } = getMonthRange(now);
+    const { start, end, label } = getPreviousJstMonthRange(now);
 
     console.log(`📊 Generating monthly report for ${label} (${start} → ${end})`);
 

@@ -3,24 +3,22 @@ import { cronAuthFailure } from "@/lib/cron-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { escapeSlack } from "@/lib/slack-text";
 import { getWebhookUrl } from "@/lib/slack-helpers";
+import { postWebhook } from "@/lib/webhook-post";
 import { getConversationId, getMessagingProvider } from "@/lib/teams-helpers";
 import { getTeamsApp } from "@/lib/teams-app";
+import { getJstDayRange, isJstWeekend } from "@/lib/jst";
+import { fetchAllPages } from "@/lib/paginate";
+import { runWithDailyClaim, runWorkspacesIsolated } from "@/lib/daily-check";
 import { MessageActivity } from "@microsoft/teams.api";
 
-function isWeekend(date: Date): boolean {
-  const day = date.getUTCDay();
-  return day === 0 || day === 6;
-}
-
-async function sendReminder(webhookUrl: string, titles: string[]): Promise<void> {
+async function sendReminder(webhookUrl: string, titles: string[]): Promise<boolean> {
   const list = titles.map(t => `• ${escapeSlack(t)}`).join("\n");
   const text = `<!channel>\n本日、以下のチェックリストの提出を確認できませんでした。状況を確認いただけますか？\n${list}`;
 
-  await fetch(webhookUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ blocks: [{ type: "section", text: { type: "mrkdwn", text } }] }),
+  const res = await postWebhook(webhookUrl, {
+    blocks: [{ type: "section", text: { type: "mrkdwn", text } }],
   });
+  return res.ok;
 }
 
 // Teams has no <!channel>; the mention would need an entity, so it is dropped.
@@ -32,123 +30,134 @@ async function sendTeamsReminder(conversationId: string, titles: string[]): Prom
   await app.send(conversationId, new MessageActivity(text));
 }
 
-async function isHolidayForWorkspace(workspaceId: string): Promise<boolean> {
-  const today = new Date().toISOString().split("T")[0]; // "YYYY-MM-DD"
-
-  const { data } = await supabaseAdmin
+async function isHolidayForWorkspace(workspaceId: string, today: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin
     .from("workspace_holidays")
     .select("id")
     .eq("workspace_id", workspaceId)
     .eq("holiday_date", today)
     .maybeSingle();
 
+  if (error) throw new Error(`Holiday lookup failed: ${error.message}`);
   return !!data;
 }
 
-async function processWorkspace(workspaceId: string): Promise<string> {
-  const today = new Date().toISOString().split("T")[0];
-  const { error: claimErr } = await supabaseAdmin
-    .from("reminder_runs")
-    .insert({ workspace_id: workspaceId, run_date: today });
+async function processWorkspace(workspaceId: string, now: Date): Promise<string> {
+  const { date: today, start: todayStart, end: todayEnd } = getJstDayRange(now);
 
-  if (claimErr) {
-    console.log(`[daily-check] workspace ${workspaceId} already processed today — skipping`);
-    return "already_processed_today";
-  }
+  return runWithDailyClaim(
+    async () =>
+      supabaseAdmin
+        .from("reminder_runs")
+        .insert({ workspace_id: workspaceId, run_date: today }),
+    async () =>
+      supabaseAdmin
+        .from("reminder_runs")
+        .delete()
+        .eq("workspace_id", workspaceId)
+        .eq("run_date", today),
+    async () => {
+      if (await isHolidayForWorkspace(workspaceId, today)) return "holiday";
 
-  if (await isHolidayForWorkspace(workspaceId)) return "holiday";
+      const provider = await getMessagingProvider(workspaceId);
+      const isTeams = provider === "teams";
 
-  const now = new Date();
-  const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0)).toISOString();
-  const todayEnd   = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59)).toISOString();
+      const { data: checklists, error: clErr } = await supabaseAdmin
+        .from("checklists")
+        .select("id, title, department_id, checklist_departments(department_id), checklist_slack_configs(reminder_url), checklist_teams_configs(reminder_conversation_id)")
+        .eq("workspace_id", workspaceId);
 
-  const provider = await getMessagingProvider(workspaceId);
-  const isTeams = provider === "teams";
+      if (clErr) throw new Error(`Checklists lookup failed: ${clErr.message}`);
+      if (!checklists || checklists.length === 0) return "no_checklists";
 
-  const { data: checklists } = await supabaseAdmin
-    .from("checklists")
-    .select("id, title, department_id, checklist_departments(department_id), checklist_slack_configs(reminder_url), checklist_teams_configs(reminder_conversation_id)")
-    .eq("workspace_id", workspaceId);
+      const todayResponses = await fetchAllPages<{ checklist_id: number }>(async (from, to) =>
+        supabaseAdmin
+          .from("responses")
+          .select("checklist_id")
+          .eq("workspace_id", workspaceId)
+          .gte("created_at", todayStart)
+          .lt("created_at", todayEnd)
+          .order("id", { ascending: true })
+          .range(from, to),
+      );
 
-  if (!checklists || checklists.length === 0) return "no_checklists";
+      const submittedIds = new Set(todayResponses.map(r => r.checklist_id));
+      const unfilled = checklists.filter(cl => !submittedIds.has(cl.id));
 
-  const { data: todayResponses } = await supabaseAdmin
-    .from("responses")
-    .select("checklist_id")
-    .eq("workspace_id", workspaceId)
-    .gte("created_at", todayStart)
-    .lte("created_at", todayEnd);
+      if (unfilled.length === 0) return "already_submitted";
 
-  const submittedIds = new Set((todayResponses || []).map(r => r.checklist_id));
-  const unfilled = checklists.filter(cl => !submittedIds.has(cl.id));
+      // The map key is a webhook URL (Slack) or a conversationId (Teams); the
+      // grouping below is identical either way.
+      const resolveReminderTarget = (deptId: number | null) =>
+        isTeams
+          ? getConversationId(null, deptId, "reminder", workspaceId)
+          : getWebhookUrl(null, deptId, "reminder", workspaceId);
 
-  if (unfilled.length === 0) return "already_submitted";
+      const urlMap = new Map<string, Set<string>>();
+      const deptUrlCache = new Map<number, string | null>();
+      let workspaceDefaultUrl: string | null | undefined; // undefined = not yet fetched
 
-  // The map key is a webhook URL (Slack) or a conversationId (Teams); the
-  // grouping below is identical either way.
-  const resolveReminderTarget = (deptId: number | null) =>
-    isTeams
-      ? getConversationId(null, deptId, "reminder", workspaceId)
-      : getWebhookUrl(null, deptId, "reminder", workspaceId);
+      const addTitle = (url: string | null | undefined, title: string) => {
+        if (!url) return;
+        if (!urlMap.has(url)) urlMap.set(url, new Set());
+        urlMap.get(url)!.add(title);
+      };
 
-  const urlMap = new Map<string, Set<string>>();
-  const deptUrlCache = new Map<number, string | null>();
-  let workspaceDefaultUrl: string | null | undefined; // undefined = not yet fetched
+      for (const cl of unfilled) {
+        const ownUrl = (isTeams
+          ? (cl as any).checklist_teams_configs?.reminder_conversation_id
+          : (cl as any).checklist_slack_configs?.reminder_url) as string | null | undefined;
 
-  const addTitle = (url: string | null | undefined, title: string) => {
-    if (!url) return;
-    if (!urlMap.has(url)) urlMap.set(url, new Set());
-    urlMap.get(url)!.add(title);
-  };
+        if (ownUrl) {
+          addTitle(ownUrl, cl.title);
+          continue; // this checklist has its own channel — do not also fan out to departments
+        }
 
-  for (const cl of unfilled) {
-    const ownUrl = (isTeams
-      ? (cl as any).checklist_teams_configs?.reminder_conversation_id
-      : (cl as any).checklist_slack_configs?.reminder_url) as string | null | undefined;
+        const cdDepts = ((cl as any).checklist_departments as { department_id: number }[] | null) ?? [];
+        const deptIds = cdDepts.length > 0
+          ? cdDepts.map(cd => cd.department_id)
+          : (cl.department_id ? [cl.department_id as number] : []);
 
-    if (ownUrl) {
-      addTitle(ownUrl, cl.title);
-      continue; // this checklist has its own channel — do not also fan out to departments
-    }
+        if (deptIds.length === 0) {
+          if (workspaceDefaultUrl === undefined) {
+            workspaceDefaultUrl = await resolveReminderTarget(null);
+          }
+          addTitle(workspaceDefaultUrl, cl.title);
+          continue;
+        }
 
-    const cdDepts = ((cl as any).checklist_departments as { department_id: number }[] | null) ?? [];
-    const deptIds = cdDepts.length > 0
-      ? cdDepts.map(cd => cd.department_id)
-      : (cl.department_id ? [cl.department_id as number] : []);
-
-    if (deptIds.length === 0) {
-      if (workspaceDefaultUrl === undefined) {
-        workspaceDefaultUrl = await resolveReminderTarget(null);
+        for (const deptId of deptIds) {
+          if (!deptUrlCache.has(deptId)) {
+            deptUrlCache.set(deptId, await resolveReminderTarget(deptId));
+          }
+          addTitle(deptUrlCache.get(deptId), cl.title);
+        }
       }
-      addTitle(workspaceDefaultUrl, cl.title);
-      continue;
-    }
 
-    for (const deptId of deptIds) {
-      if (!deptUrlCache.has(deptId)) {
-        deptUrlCache.set(deptId, await resolveReminderTarget(deptId));
+      let sent = 0;
+      for (const [url, titleSet] of urlMap) {
+        if (isTeams) {
+          // app.send() throws; one unreachable channel must not stop the rest.
+          try {
+            await sendTeamsReminder(url, Array.from(titleSet));
+            sent++;
+          } catch (err) {
+            console.error("[daily-check] teams reminder failed:", err);
+          }
+        } else {
+          if (await sendReminder(url, Array.from(titleSet))) {
+            sent++;
+          }
+        }
       }
-      addTitle(deptUrlCache.get(deptId), cl.title);
-    }
-  }
 
-  let sent = 0;
-  for (const [url, titleSet] of urlMap) {
-    if (isTeams) {
-      // app.send() throws; one unreachable channel must not stop the rest.
-      try {
-        await sendTeamsReminder(url, Array.from(titleSet));
-        sent++;
-      } catch (err) {
-        console.error("[daily-check] teams reminder failed:", err);
+      if (urlMap.size > 0 && sent === 0) {
+        throw new Error("All reminder deliveries failed");
       }
-    } else {
-      await sendReminder(url, Array.from(titleSet));
-      sent++;
-    }
-  }
 
-  return sent > 0 ? "reminder_sent" : "no_reminder_url";
+      return sent > 0 ? "reminder_sent" : "no_reminder_url";
+    },
+  );
 }
 
 export async function GET(req: NextRequest) {
@@ -158,7 +167,7 @@ export async function GET(req: NextRequest) {
   try {
     const now = new Date();
 
-    if (isWeekend(now)) {
+    if (isJstWeekend(now)) {
       return NextResponse.json({ skipped: true, reason: "weekend" });
     }
 
@@ -170,15 +179,16 @@ export async function GET(req: NextRequest) {
     const { data: workspaces, error: wsErr } = await wsQuery;
     if (wsErr) throw new Error(wsErr.message);
 
-    const results: Record<string, string> = {};
-    for (const ws of workspaces || []) {
-      results[ws.name] = await processWorkspace(ws.id);
-    }
+    const results = await runWorkspacesIsolated(
+      workspaces || [],
+      (ws) => processWorkspace(ws.id, now),
+    );
 
     return NextResponse.json({ success: true, results });
 
-  } catch (err: any) {
-    console.error("❌ Daily check error:", err.message);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("❌ Daily check error:", message);
     return NextResponse.json({ error: "Daily check failed" }, { status: 500 });
   }
 }
